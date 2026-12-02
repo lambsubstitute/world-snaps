@@ -1,8 +1,17 @@
 // Shared building blocks: toon materials, primitive helpers, canvas textures.
 import * as THREE from 'three';
 
-const grad = new THREE.DataTexture(new Uint8Array([120, 195, 255]), 3, 1, THREE.RedFormat);
-grad.minFilter = grad.magFilter = THREE.NearestFilter;
+// Three toon bands. Each step is a short ramp, because a hard step shimmers
+// along curved surfaces (MSAA only smooths geometry edges).
+const GRAD_N = 256;
+const gradData = new Uint8Array(GRAD_N);
+for (let i = 0; i < GRAD_N; i++) {
+  const x = (i + 0.5) / GRAD_N;
+  const step = (edge) => THREE.MathUtils.smoothstep(x, edge - 0.012, edge + 0.012);
+  gradData[i] = Math.round(120 + 75 * step(1 / 3) + 60 * step(2 / 3));
+}
+const grad = new THREE.DataTexture(gradData, GRAD_N, 1, THREE.RedFormat);
+grad.minFilter = grad.magFilter = THREE.LinearFilter;
 grad.needsUpdate = true;
 
 const matCache = new Map();
@@ -78,16 +87,31 @@ export function prism(p, w, h, d, c, x = 0, y = 0, z = 0) {
   return put(p, g, c, x, y, z);
 }
 
+// Shared sharpness settings: trilinear mipmaps and strong anisotropy stop distant
+// ground and facades from crawling. Three clamps anisotropy to what the GPU allows.
+const ANISO = matchMedia('(pointer: coarse)').matches ? 8 : 16;
+function crisp(t) {
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = ANISO;
+  return t;
+}
+
+// draw() works in w x h units; small canvases are rasterised at up to 4x so they
+// stay sharp close up.
 export function canvasTex(w, h, draw, rx = 1, ry = 1) {
   const cv = document.createElement('canvas');
-  cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
+  const k = Math.max(1, Math.min(4, Math.floor(512 / Math.max(w, h))));
+  cv.width = w * k; cv.height = h * k;
+  const ctx = cv.getContext('2d');
+  ctx.scale(k, k);
+  draw(ctx, w, h);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
-  t.anisotropy = 4;
-  return t;
+  return crisp(t);
 }
 
 export function texMat(tex, opts = {}) {
@@ -97,6 +121,7 @@ export function texMat(tex, opts = {}) {
 export const FONT = "'Baloo 2', 'Trebuchet MS', sans-serif";
 
 export function textSprite(text, { size = 0.5, fg = '#2b2140', bg = 'rgba(255,255,255,0.92)', px = 48 } = {}) {
+  px = Math.max(px, 96);
   const c = document.createElement('canvas').getContext('2d');
   c.font = `800 ${px}px ${FONT}`;
   const tw = Math.ceil(c.measureText(text).width) + px;
@@ -110,6 +135,7 @@ export function textSprite(text, { size = 0.5, fg = '#2b2140', bg = 'rgba(255,25
   c.fillText(text, tw / 2, th / 2 + px * 0.06);
   const t = new THREE.CanvasTexture(c.canvas);
   t.colorSpace = THREE.SRGBColorSpace;
+  crisp(t);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false }));
   s.scale.set(size * tw / th, size, 1);
   return s;
@@ -132,8 +158,9 @@ export function water(p, w, d, x, y, z, color = '#3fa7e0') {
   const t = canvasTex(128, 128, (c, W, H) => {
     c.fillStyle = color; c.fillRect(0, 0, W, H);
     c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 3; c.lineCap = 'round';
-    for (let i = 0; i < 9; i++) {
-      const yy = (i * 37) % H, xx = (i * 53) % W;
+    // Draw wrapped copies so ripples aren't cut off at tile edges.
+    for (let i = 0; i < 9; i++) for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) {
+      const yy = (i * 37) % H + oy, xx = (i * 53) % W + ox;
       c.beginPath(); c.moveTo(xx, yy); c.quadraticCurveTo(xx + 10, yy - 6, xx + 22, yy); c.stroke();
     }
   }, w / 8, d / 8);

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { STOPS, CELL, ANYA_LOOK, ENDING_MESSAGE } from './stops.js';
 import { buildWorld } from './world.js';
 import { makeCharacter } from './characters.js';
-import { sph, mat } from './kit.js';
+import { mat } from './kit.js';
 
 const $ = (id) => document.getElementById(id);
 const TOTAL = STOPS.length;
@@ -22,8 +22,8 @@ const foundCount = () => STOPS.filter((s) => save.photos[s.id]).length;
 
 // ---------- renderer and scene ----------
 const canvas = $('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const COARSE = matchMedia('(pointer: coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -31,16 +31,75 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#8fd3ff');
 scene.fog = new THREE.Fog('#cdeeff', 150, 560);
 
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2500);
-const selfieCam = new THREE.PerspectiveCamera(64, 1, 0.1, 2500);
+// near/far set the depth precision: keep near as high as the closest camera
+// distance allows. Far covers the back of Mount Fuji's visible side and the clouds.
+const NEAR = 0.5, FAR = 1400;
+const camera = new THREE.PerspectiveCamera(60, 1, NEAR, FAR);
+const selfieCam = new THREE.PerspectiveCamera(64, 1, NEAR, FAR);
+
+// Sky gradient. The horizon is exactly the fog colour, so the fogged ground melts
+// into it. It ignores camera position, so any camera can render it.
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+  uniforms: {
+    horizon: { value: scene.fog.color },
+    mid: { value: new THREE.Color('#8fd3ff') },
+    top: { value: new THREE.Color('#62bdfb') },
+  },
+  vertexShader: `varying vec3 vDir;
+    void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position.z = 0.0; }`,
+  fragmentShader: `uniform vec3 horizon, mid, top; varying vec3 vDir;
+    void main() {
+      float h = normalize(vDir).y;
+      vec3 c = mix(horizon, mid, smoothstep(0.0, 0.28, h));
+      gl_FragColor = vec4(mix(c, top, smoothstep(0.25, 0.9, h)), 1.0);
+      #include <colorspace_fragment>
+    }`,
+}));
+sky.frustumCulled = false;
+sky.renderOrder = -1000;
+scene.add(sky);
+
+// Shadow shader tweaks, patched before any material compiles:
+// fade shadows out at the edge of the shadow area instead of a hard moving line,
+// and leave faces turned away from the sun to toon shading (they are already dark,
+// and self-shadowing them only adds crawling speckles).
+function patchChunk(name, from, to) {
+  const src = THREE.ShaderChunk[name];
+  if (src.includes(from)) THREE.ShaderChunk[name] = src.replace(from, to);
+  else console.warn(`shadow patch skipped: ${name}`);
+}
+patchChunk('shadowmap_pars_fragment', 'return shadow;',
+  `vec2 edge = abs(shadowCoord.xy - 0.5);
+  return mix(shadow, 1.0, smoothstep(0.42, 0.495, max(edge.x, edge.y)));`);
+patchChunk('lights_fragment_begin',
+  'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )',
+  'mix( 1.0, getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ), smoothstep( 0.0, 0.12, dot( geometryNormal, directLight.direction ) ) )');
 
 scene.add(new THREE.HemisphereLight('#e8f6ff', '#d9c9a2', 1.7));
 const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
-sun.shadow.bias = -0.0006;
+// About 3.4 cm per shadow texel on desktop, 4.9 cm on phones.
+const SHADOW_SIZE = Math.min(COARSE ? 2048 : 4096, renderer.capabilities.maxTextureSize);
+const SHADOW_HALF = COARSE ? 50 : 70;
+sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE);
+Object.assign(sun.shadow.camera, { left: -SHADOW_HALF, right: SHADOW_HALF, top: SHADOW_HALF, bottom: -SHADOW_HALF, near: 1, far: 240 });
+sun.shadow.bias = -0.0002;
+sun.shadow.normalBias = 0.06;
 scene.add(sun, sun.target);
+
+// Move the shadow area in whole texels along the light's own axes, so shadow edges
+// stay put on the ground while the player walks. The light direction never changes.
+const SUN_DIR = new THREE.Vector3(40, 75, 28).normalize();
+const SUN_X = new THREE.Vector3(0, 1, 0).cross(SUN_DIR).normalize();
+const SUN_Y = new THREE.Vector3().crossVectors(SUN_DIR, SUN_X);
+const SHADOW_TEXEL = (SHADOW_HALF * 2) / SHADOW_SIZE;
+const snapTo = (v, step) => Math.round(v / step) * step;
+function aimSun(p) {
+  const u = snapTo(p.dot(SUN_X), SHADOW_TEXEL), v = snapTo(p.dot(SUN_Y), SHADOW_TEXEL), w = snapTo(p.dot(SUN_DIR), 1);
+  sun.target.position.set(0, 0, 0).addScaledVector(SUN_X, u).addScaledVector(SUN_Y, v).addScaledVector(SUN_DIR, w);
+  sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 120);
+}
 
 // fluffy clouds
 const cloudMat = mat('#ffffff', { fog: false });
@@ -117,19 +176,6 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('wheel', (e) => { camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.01, 4, 14); }, { passive: true });
 
-// ---------- sound ----------
-let actx = null;
-function shutter() {
-  try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const len = 0.12, buf = actx.createBuffer(1, actx.sampleRate * len, actx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3) * (i < d.length * 0.4 || i > d.length * 0.55 ? 1 : 0.2);
-    const src = actx.createBufferSource(); src.buffer = buf;
-    const gain = actx.createGain(); gain.gain.value = 0.5;
-    src.connect(gain).connect(actx.destination); src.start();
-  } catch { /* no audio */ }
-}
-
 // ---------- HUD ----------
 function updateCounter() { $('count').textContent = `${foundCount()} / ${TOTAL}`; }
 let bannerTimer = 0;
@@ -187,19 +233,45 @@ function startSnap(r) {
   hideBubble();
   $('snapbtn').classList.remove('show');
 }
+const PHOTO_W = 1400, PHOTO_H = 1050, POLAROID_K = 1.6;
+const PHOTO_MAX_CHARS = 140000; // 14 of these fit well inside localStorage's limit
+const photoCam = selfieCam.clone();
+const photoPixels = new Uint8Array(PHOTO_W * PHOTO_H * 4);
+const photoRT = new THREE.WebGLRenderTarget(PHOTO_W, PHOTO_H, { samples: 4, generateMipmaps: false, stencilBuffer: false });
+// Three writes linear colour to ordinary render targets. This flag (three 0.160) makes
+// it write sRGB as it does to the screen, so colours match and shaders don't recompile.
+photoRT.isXRRenderTarget = true;
+photoRT.texture.colorSpace = THREE.SRGBColorSpace;
+photoRT.texture.internalFormat = 'RGBA8'; // must match the multisampled buffer or the copy fails
 function capture(r) {
-  // Render the photo at a fixed 4:3 so portrait phones don't crop it.
-  renderer.setPixelRatio(1);
-  renderer.setSize(1000, 750, false);
-  selfieCam.aspect = 4 / 3; selfieCam.updateProjectionMatrix();
-  renderer.render(scene, selfieCam);
+  // Draw into an off-screen buffer at a fixed 4:3, so the visible canvas is never
+  // touched and portrait phones don't crop the photo.
+  photoCam.copy(selfieCam);
+  photoCam.aspect = PHOTO_W / PHOTO_H; photoCam.updateProjectionMatrix();
+  renderer.setRenderTarget(photoRT);
+  renderer.render(scene, photoCam);
+  renderer.readRenderTargetPixels(photoRT, 0, 0, PHOTO_W, PHOTO_H, photoPixels);
+  renderer.setRenderTarget(null);
+  // WebGL rows run bottom to top.
+  const img = new ImageData(PHOTO_W, PHOTO_H);
+  for (let y = 0; y < PHOTO_H; y++) img.data.set(photoPixels.subarray((PHOTO_H - 1 - y) * PHOTO_W * 4, (PHOTO_H - y) * PHOTO_W * 4), y * PHOTO_W * 4);
+  for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+  const shot = document.createElement('canvas');
+  shot.width = PHOTO_W; shot.height = PHOTO_H;
+  shot.getContext('2d').putImageData(img, 0, 0);
   const pc = document.createElement('canvas');
-  pc.width = 540; pc.height = 650;
+  pc.width = 540 * POLAROID_K; pc.height = 650 * POLAROID_K;
   const c = pc.getContext('2d');
+  c.scale(POLAROID_K, POLAROID_K);
+  c.imageSmoothingQuality = 'high';
   c.fillStyle = '#fffdf6'; c.fillRect(0, 0, 540, 650);
-  c.drawImage(renderer.domElement, 0, 0, 1000, 750, 20, 20, 500, 375);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  resize();
+  if (photoPixels.some((v, i) => v && i % 4 !== 3)) c.drawImage(shot, 20, 20, 500, 375);
+  else {
+    // This GPU can't do the off-screen photo: crop one from the visible canvas instead.
+    renderer.render(scene, selfieCam);
+    const el = renderer.domElement, sw = Math.min(el.width, el.height * 4 / 3), sh = sw * 0.75;
+    c.drawImage(el, (el.width - sw) / 2, (el.height - sh) / 2, sw, sh, 20, 20, 500, 375);
+  }
   c.font = "700 22px 'Courier New', monospace"; c.fillStyle = '#ff8a3d';
   c.fillText("'26 12 25", 392, 380);
   c.textAlign = 'center'; c.fillStyle = '#2b2140';
@@ -207,7 +279,12 @@ function capture(r) {
   c.font = "600 34px Caveat, cursive"; c.fillStyle = '#5a4a72';
   c.fillText(r.stop.landmark, 270, 516);
   c.fillText(r.stop.city, 270, 556);
-  return pc.toDataURL('image/jpeg', 0.82);
+  let url = '';
+  for (const q of [0.9, 0.84, 0.78, 0.7, 0.6, 0.5, 0.4]) {
+    url = pc.toDataURL('image/jpeg', q);
+    if (url.length <= PHOTO_MAX_CHARS) break;
+  }
+  return url;
 }
 function endSnap() {
   const r = snap.r;
@@ -232,8 +309,8 @@ function showBubble(r) {
   tmpV.copy(r.celeb.root.position); tmpV.y = 2.9;
   tmpV.project(camera);
   if (tmpV.z > 1) { hideBubble(); return; }
-  b.style.left = ((tmpV.x + 1) / 2) * innerWidth + 'px';
-  b.style.top = ((1 - tmpV.y) / 2) * innerHeight + 'px';
+  // Moved by transform on whole pixels: no layout each frame and no text shimmer.
+  b.style.transform = `translate(${Math.round(((tmpV.x + 1) / 2) * innerWidth)}px, ${Math.round(((1 - tmpV.y) / 2) * innerHeight)}px) translate(-50%, -100%)`;
   if (b.dataset.id !== r.stop.id) {
     b.dataset.id = r.stop.id;
     const got = save.photos[r.stop.id];
@@ -247,7 +324,8 @@ function hideBubble() { $('bubble').classList.remove('show'); $('bubble').datase
 function drawMap(cv, big) {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = cv.clientWidth, h = cv.clientHeight;
-  cv.width = w * dpr; cv.height = h * dpr;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
   const c = cv.getContext('2d');
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, w, h);
@@ -339,27 +417,82 @@ $('btn-reset').onclick = () => {
 $('btn-start').onclick = () => {
   $('title').classList.add('hide');
   state = 'play';
-  shutter.call(null); // unlock audio on iOS with a silent-ish click
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   setTimeout(() => $('hint').classList.add('fade'), 14000);
 };
 
+// Resizing clears the canvas, so it only ever happens right before a render.
+let needsResize = false;
+let baseRatio = 1, quality = 1;
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+  // Sharp on retina and phones, without more pixels than the GPU can reasonably fill.
+  baseRatio = Math.min(window.devicePixelRatio || 1, COARSE ? 2.5 : 2, Math.sqrt((COARSE ? 3.5e6 : 6.5e6) / Math.max(1, w * h)));
+  renderer.setPixelRatio(baseRatio * quality);
   renderer.setSize(w, h, false);
   camera.aspect = selfieCam.aspect = w / h;
   camera.updateProjectionMatrix(); selfieCam.updateProjectionMatrix();
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => { needsResize = true; });
+
+// ---------- adaptive resolution ----------
+// Steps down only after 6 slow seconds in a row. If a step down doesn't help (a 30 fps
+// browser cap, or a busy CPU) it goes back up and stops trying. It never steps up
+// otherwise, so it cannot oscillate.
+const adapt = { time: 0, frames: 0, slow: 0, locked: false, before: 0, settle: 3 };
+function adaptQuality(rawDt) {
+  if (adapt.locked || state !== 'play' || document.hidden) return;
+  if (rawDt > 0.25) { adapt.time = adapt.frames = adapt.slow = 0; return; } // tab switch or hitch
+  if (adapt.settle > 0) { adapt.settle -= rawDt; return; }
+  adapt.time += rawDt; adapt.frames++;
+  if (adapt.time < 2) return;
+  const fps = adapt.frames / adapt.time;
+  adapt.time = adapt.frames = 0;
+  if (adapt.before) {
+    const helped = fps > adapt.before * 1.12;
+    adapt.before = 0;
+    if (!helped) { setQuality(quality / 0.8); adapt.locked = true; return; }
+  }
+  adapt.slow = fps < 40 ? adapt.slow + 1 : 0;
+  if (adapt.slow < 3) return;
+  adapt.slow = 0;
+  if (baseRatio * quality * 0.8 < 0.75) { adapt.locked = true; return; }
+  adapt.before = fps;
+  setQuality(quality * 0.8);
+}
+function setQuality(q) { quality = q > 0.99 ? 1 : q; adapt.settle = 1; needsResize = true; }
 
 // ---------- loop ----------
-const clock = new THREE.Clock();
+let lastNow = 0, t = 0;
 let mapTimer = 0;
+let bubbleOn = false;
+let camD = camDist;
 const camPosSmooth = new THREE.Vector3();
-function frame() {
+const camWant = new THREE.Vector3();
+// How far back the camera can sit before leaving the walkable area. Bisecting makes
+// this continuous, where fixed steps made the camera jump.
+function clearDistance(dx, dz, max) {
+  const MIN = 2.2;
+  let ok = MIN;
+  for (let k = MIN; ; k = Math.min(k + 0.4, max)) {
+    if (!world.inRects(pos.x + dx * k, pos.z + dz * k)) {
+      let lo = ok, hi = k;
+      for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (world.inRects(pos.x + dx * m, pos.z + dz * m)) lo = m; else hi = m; }
+      return lo;
+    }
+    ok = k;
+    if (k >= max) return max;
+  }
+}
+function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const t = clock.elapsedTime;
+  // The frame timestamp is steadier than reading the clock mid-frame.
+  const rawDt = Math.max(0, (now - lastNow) / 1000);
+  lastNow = now;
+  const dt = Math.min(rawDt, 0.05);
+  t += dt;
+  adaptQuality(rawDt);
+  if (needsResize) { needsResize = false; resize(); }
   world.update(dt, t);
 
   if (state === 'play' || state === 'title') {
@@ -402,7 +535,10 @@ function frame() {
 
     // which stop are we in?
     const c = world.cellAt(pos.x, pos.z);
-    if (c !== curCell && c >= 0) {
+    // (step 1.5 m past the border before switching, so landmarks don't blink on it)
+    const home = curCell >= 0 ? world.stops[curCell].center : null;
+    const past = !home || Math.max(Math.abs(pos.x - home.x), Math.abs(pos.z - home.z)) > CELL / 2 + 1.5;
+    if (c !== curCell && c >= 0 && past) {
       curCell = c;
       world.setFarVisibility(c);
       const s = STOPS[c];
@@ -412,12 +548,12 @@ function frame() {
 
     // celebrity nearby?
     const n = state === 'play' ? nearCeleb() : null;
-    if (n && n.d < 10) {
+    bubbleOn = !!n && n.d < (bubbleOn ? 10.6 : 10);
+    if (bubbleOn) {
       const cr = n.r.celeb.root;
       const want = Math.atan2(pos.x - cr.position.x, pos.z - cr.position.z);
       let d = want - cr.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
       cr.rotation.y += d * (1 - Math.exp(-dt * 5));
-      showBubble(n.r);
     } else hideBubble();
     const can = n && n.d < 4.5;
     $('snapbtn').classList.toggle('show', !!can);
@@ -425,19 +561,18 @@ function frame() {
 
     // camera follow
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    let d = camDist;
-    for (let k = camDist; k >= 2.2; k -= 0.4) {
-      d = k;
-      if (world.inRects(pos.x + Math.sin(yaw) * cp * k, pos.z + Math.cos(yaw) * cp * k)) break;
-    }
-    const want = new THREE.Vector3(pos.x + Math.sin(yaw) * cp * d, 1.7 + sp * d, pos.z + Math.cos(yaw) * cp * d);
-    if (camPosSmooth.lengthSq() === 0) camPosSmooth.copy(want);
-    camPosSmooth.lerp(want, 1 - Math.exp(-dt * 10));
+    const clear = clearDistance(Math.sin(yaw) * cp, Math.cos(yaw) * cp, camDist);
+    camD += (clear - camD) * (1 - Math.exp(-dt * (clear < camD ? 14 : 4))); // in fast, out gently
+    camWant.set(pos.x + Math.sin(yaw) * cp * camD, 1.7 + sp * camD, pos.z + Math.cos(yaw) * cp * camD);
+    // snap on the first frame and after teleports rather than sweeping through buildings
+    if (camPosSmooth.lengthSq() === 0 || camPosSmooth.distanceToSquared(camWant) > 400) { camD = clear; camPosSmooth.copy(camWant); }
+    camPosSmooth.lerp(camWant, 1 - Math.exp(-dt * 10));
     camera.position.copy(camPosSmooth);
     camera.lookAt(pos.x, 1.45, pos.z);
 
-    sun.position.set(pos.x + 40, 75, pos.z + 28);
-    sun.target.position.set(pos.x, 0, pos.z);
+    camera.updateMatrixWorld();
+    if (bubbleOn) showBubble(n.r); // after the camera moves, so it doesn't trail a frame behind
+    aimSun(pos);
     renderer.render(scene, camera);
 
     mapTimer -= dt;
@@ -445,14 +580,12 @@ function frame() {
   } else if (state === 'snap') {
     snap.t += dt;
     anya.update(dt, 0);
-    sun.position.set(snap.r.spot.x + 40, 75, snap.r.spot.z + 28);
-    sun.target.position.copy(snap.r.spot);
+    aimSun(snap.r.spot);
     renderer.render(scene, selfieCam);
     if (!snap.captured && snap.t > 0.45) {
       snap.captured = true;
       const url = capture(snap.r);
       save.photos[snap.r.stop.id] = url; persist(); updateCounter();
-      shutter();
       $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
       $('polaroid-img').src = url;
       setTimeout(() => $('polaroid').classList.add('show'), 250);
@@ -469,6 +602,7 @@ window.__snaps = {
   snap() { trySnap(); },
   get state() { return state; },
   get cell() { return curCell; },
+  get quality() { return { ratio: renderer.getPixelRatio(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
   walkable: (x, z) => world.isWalkable(x, z),
 };
 
@@ -486,6 +620,6 @@ async function boot() {
   updateCounter();
   $('btn-start').textContent = foundCount() ? 'Keep exploring' : 'Start the tour';
   $('btn-start').disabled = false;
-  frame();
+  requestAnimationFrame((now) => { lastNow = now; frame(now); });
 }
 boot();

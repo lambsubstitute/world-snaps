@@ -35,7 +35,7 @@
   body.touch #hint { bottom: 110px; }
   body:not(.touch) #hint .touchy { display: none; }
 
-  #bubble { position: absolute; transform: translate(-50%, -100%); background: #fff; border-radius: 18px; padding: 8px 14px; max-width: min(280px, 70vw); font-size: 15px; font-weight: 600; line-height: 1.25; box-shadow: var(--shadow); opacity: 0; transition: opacity .25s; }
+  #bubble { position: absolute; left: 0; top: 0; width: max-content; background: #fff; border-radius: 18px; padding: 8px 14px; max-width: min(280px, 70vw); font-size: 15px; font-weight: 600; line-height: 1.25; box-shadow: var(--shadow); opacity: 0; transition: opacity .25s; }
   #bubble.show { opacity: 1; }
   #bubble b { display: block; color: var(--pink-d); font-size: 13px; }
   #bubble::after { content: ''; position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); border: 10px solid transparent; border-top-color: #fff; border-bottom: 0; }
@@ -45,7 +45,7 @@
   #snapbtn .key { font-size: 13px; background: rgba(255,255,255,.25); border-radius: 6px; padding: 0 6px; }
   body.touch #snapbtn { left: auto; right: 22px; transform: none; }
   body.touch #snapbtn .key { display: none; }
-  @keyframes bob { 50% { margin-bottom: 5px; } }
+  @keyframes bob { 50% { translate: 0 -5px; } }
   .cam { width: 26px; height: 20px; border: 3px solid #fff; border-radius: 6px; position: relative; }
   .cam::after { content: ''; position: absolute; width: 8px; height: 8px; border: 3px solid #fff; border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
@@ -89,7 +89,8 @@
 
   /* title + ending */
   #title { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 16px; background: linear-gradient(180deg, rgba(143,211,255,.25), rgba(255,111,168,.35)); z-index: 4; transition: opacity .6s; }
-  #title.hide { opacity: 0; pointer-events: none; }
+  #title.hide { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s, visibility 0s .6s; }
+  #title.hide .snow i { animation-play-state: paused; }
   #title h1 { margin: 0; font-size: clamp(56px, 13vw, 128px); line-height: .9; color: #fff; text-shadow: 0 5px 0 var(--pink-d), 0 10px 30px rgba(0,0,0,.25); }
   #title .sub { font-size: clamp(20px, 3.6vw, 30px); font-weight: 700; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.3); margin: 8px 0 22px; }
   #title .made { font-family: Caveat, cursive; font-size: clamp(26px, 4.5vw, 40px); color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.35); margin-top: 18px; }

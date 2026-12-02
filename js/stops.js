@@ -25,7 +25,7 @@ export const STOPS = [
     id: 'mexico', street: 'The Zócalo', city: 'Mexico City', landmark: 'Metropolitan Cathedral',
     celeb: 'Frida Kahlo', col: 1, row: 0, style: 'colonial', ground: 'plaza', road: false,
     inset: { n: 26 }, bands: { n: 'none' },
-    spot: [0, -6], look: [0, 24, -44],
+    spot: [7, -8], look: [0, 48, -44],
     line: "¡Hola, Anya! Paint me smiling — or just take a selfie!",
     celebLook: {
       skin: '#d9a77c', hair: { style: 'bun', color: '#15110f' }, hat: { type: 'flowercrown' },
@@ -51,7 +51,7 @@ export const STOPS = [
     id: 'london', street: 'Whitehall', city: 'London', landmark: 'Big Ben',
     celeb: 'Freddie Mercury', col: 3, row: 0, style: 'georgian', ground: 'asphalt', road: true,
     inset: { n: 22 }, bands: { n: 'rail' },
-    spot: [15, -14], look: [10, 50, -48],
+    spot: [15, -14], look: [10, 70, -48],
     line: "Anya, darling! Is this the real life? Quick — selfie!",
     celebLook: {
       skin: '#d6a57f', hair: { style: 'slick', color: '#111' }, face: { moustache: true },
@@ -89,7 +89,7 @@ export const STOPS = [
     id: 'barcelona', street: 'La Rambla', city: 'Barcelona', landmark: 'Sagrada Família',
     celeb: 'Lionel Messi', col: 3, row: 1, style: 'modernista', ground: 'rambla', road: false,
     gaps: { s: [[-11, 11]] },
-    spot: [0, 0], look: [0, 34, 24],
+    spot: [0, 0], look: [0, 56, 24],
     line: "Hola Anya! I score goals… you score selfies.",
     celebLook: {
       skin: '#eec6a2', hair: { style: 'short', color: '#4a3020' }, face: { beard: '#4a3020' },
