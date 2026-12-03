@@ -10,20 +10,21 @@ python3 -m http.server 8811 -d world-snaps
 
 Then open http://localhost:8811. The page has no build step. Three.js 0.160 loads from jsDelivr and the fonts (Baloo 2, Caveat) from Google Fonts.
 
-Controls: WASD or the arrow keys to walk, Shift to run, drag to look, Q/E to turn the camera, mouse wheel to zoom, Space for a selfie, M for the map, B for the album. On a phone, the left thumb is a joystick, dragging on the right side turns the camera, and a camera button appears near each celebrity.
+Controls: WASD or the arrow keys to walk, Shift to run, drag to look, Q/E to turn the camera, mouse wheel to zoom, Space for a selfie, M for the map, B for the album, O (or the Outfit button) to change outfit. On a phone, the left thumb is a joystick, dragging on the right side turns the camera, and a camera button appears near each celebrity.
 
 ## Files
 
 | File | What's in it |
 |---|---|
 | `index.html` | Page, HUD, title screen, album, map, ending, all CSS |
-| `js/stops.js` | **The content.** The 14 stops (street, city, landmark, celebrity, their look, what they say, where they stand), Anya's look, and the ending message |
+| `js/stops.js` | **The content.** The 14 stops (street, city, landmark, celebrity, their look, what they say, where they stand) and the ending message |
 | `js/world.js` | Builds the city: grid cells, ground textures, roads, building rows by style, props, collision |
 | `js/buildings.js` | The 13 local building styles: facades, shopfronts, roofs, trim |
 | `js/landmarks.js` | Joins the landmark builders, one per stop |
 | `js/landmark-row0.js`, `-row1.js`, `-row2.js` | The landmarks and their surroundings, by map row |
 | `js/landmark-build.js` | Merges landmark shapes into a few meshes |
-| `js/characters.js` | The chibi character rig shared by Anya and every celebrity |
+| `js/anya.js` | Anya's model, three outfits and selfie poses, based on family photos (the photos are not in this repo) |
+| `js/characters.js` | The chibi character rig for every celebrity |
 | `js/kit.js` | Toon materials, primitive helpers, canvas textures, water |
 | `js/main.js` | Game loop, controls, camera, selfie framing and capture, save, HUD |
 
@@ -35,7 +36,6 @@ To swap a stop, edit its entry in `js/stops.js` and its builder in `js/landmark-
 
 ## Things to change before Christmas
 
-- **Anya's look:** `ANYA_LOOK` in `js/stops.js` is a placeholder (long brown hair, pink jacket, jeans). Update it from family photos: skin, hair style and colour, outfit colours.
 - **Ending message:** `ENDING_MESSAGE` in `js/stops.js` is a placeholder for the family to rewrite.
 
 ## Save data

@@ -108,7 +108,8 @@
   @media (max-width: 640px) {
     #minimap { display: none; }
     #counter { font-size: 17px; padding: 5px 12px; }
-    .hbtn { font-size: 15px; padding: 5px 12px; }
+    .hbtn { font-size: 14px; padding: 5px 10px; }
+    #topbtns { gap: 5px; }
     #albumgrid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
     #hint { font-size: 13px; white-space: normal; width: calc(100% - 32px); text-align: center; border-radius: 16px; }
   }
@@ -119,7 +120,7 @@
 
 <div id="hud">
   <div id="counter" class="pill"><span class="cam" style="border-color:var(--ink)"></span><span id="count">0 / 14</span></div>
-  <div id="topbtns"><button class="hbtn" id="btn-map">Map</button><button class="hbtn" id="btn-album">Album</button></div>
+  <div id="topbtns"><button class="hbtn" id="btn-outfit">Outfit</button><button class="hbtn" id="btn-map">Map</button><button class="hbtn" id="btn-album">Album</button></div>
   <canvas id="minimap"></canvas>
   <div id="banner"><div id="banner-street"></div><div id="banner-city"></div></div>
   <div id="bubble"></div>

@@ -187,14 +187,6 @@ export const STOPS = [
   },
 ];
 
-// Anya: placeholder look until the family's photos arrive. Edit freely.
-export const ANYA_LOOK = {
-  skin: '#f2c6a0', hair: { style: 'long', color: '#5a3825' },
-  face: { lipstick: '#e0607e', lashes: true },
-  top: { style: 'jacket', color: '#ff6fa8', inner: '#ffffff' }, bottom: { type: 'trousers', color: '#3d5a99' },
-  shoes: '#ffffff', extra: 'phone',
-};
-
 // Shown when the album is full. The family should rewrite this.
 export const ENDING_MESSAGE = {
   title: 'Album complete!',

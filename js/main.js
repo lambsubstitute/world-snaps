@@ -1,8 +1,8 @@
 // World Snaps: walk the stitched city, find the celebrities, take selfies.
 import * as THREE from 'three';
-import { STOPS, CELL, ANYA_LOOK, ENDING_MESSAGE } from './stops.js';
+import { STOPS, CELL, ENDING_MESSAGE } from './stops.js';
 import { buildWorld } from './world.js';
-import { makeCharacter } from './characters.js';
+import { makeAnya, OUTFITS } from './anya.js';
 import { mat } from './kit.js';
 
 const $ = (id) => document.getElementById(id);
@@ -133,6 +133,7 @@ addEventListener('keydown', (e) => {
   if (state === 'play') {
     if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); trySnap(); }
     if (e.code === 'KeyM') openMap();
+    if (e.code === 'KeyO' && !e.repeat) nextOutfit();
     if (e.code === 'KeyB' || e.code === 'Tab') { e.preventDefault(); openAlbum(); }
   } else if (state === 'modal' && e.code === 'Escape') closeModals();
 });
@@ -206,16 +207,16 @@ function startSnap(r) {
   const side = new THREE.Vector3(dir.z, 0, -dir.x);
   const faceCam = Math.atan2(-dir.x, -dir.z);
   snap = { r, t: 0, captured: false, prev: pos.clone(), prevFacing: facing };
-  r.celeb.root.position.copy(r.spot).addScaledVector(side, 0.62);
+  r.celeb.root.position.copy(r.spot).addScaledVector(side, 0.56);
   r.celeb.root.rotation.y = faceCam;
-  anya.root.position.copy(r.spot).addScaledVector(side, -0.62);
+  anya.root.position.copy(r.spot).addScaledVector(side, -0.56);
   anya.root.rotation.y = faceCam;
-  anya.setPose('selfie');
+  anya.setPose('selfie', r.index % 3);
   r.celeb.setPose('signature');
   r.label.visible = false;
   // Frame it: heads sit in the lower part of the shot, and the field of view
   // widens (up to 90 degrees) until the top of the landmark fits.
-  const D = 3.9;
+  const D = 3.1;
   const camPos = r.spot.clone().addScaledVector(dir, -D); camPos.y = 1.5;
   const horiz = Math.hypot(r.look.x - camPos.x, r.look.z - camPos.z);
   const aLook = Math.atan2(r.look.y - camPos.y, horiz) + 0.06;
@@ -254,8 +255,9 @@ function capture(r) {
   renderer.setRenderTarget(null);
   // WebGL rows run bottom to top.
   const img = new ImageData(PHOTO_W, PHOTO_H);
-  for (let y = 0; y < PHOTO_H; y++) img.data.set(photoPixels.subarray((PHOTO_H - 1 - y) * PHOTO_W * 4, (PHOTO_H - y) * PHOTO_W * 4), y * PHOTO_W * 4);
-  for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+  const out = img.data, row = PHOTO_W * 4;
+  for (let y = 0; y < PHOTO_H; y++) out.set(photoPixels.subarray((PHOTO_H - 1 - y) * row, (PHOTO_H - y) * row), y * row);
+  for (let i = 3; i < out.length; i += 4) out[i] = 255;
   const shot = document.createElement('canvas');
   shot.width = PHOTO_W; shot.height = PHOTO_H;
   shot.getContext('2d').putImageData(img, 0, 0);
@@ -404,13 +406,24 @@ function showEnding() {
 }
 
 $('btn-map').onclick = openMap;
+function nextOutfit() {
+  if (state !== 'play') return;
+  anya.setOutfit(anya.outfit + 1);
+  save.outfit = anya.outfit; persist();
+  $('banner-street').textContent = OUTFITS[anya.outfit];
+  $('banner-city').textContent = 'New outfit!';
+  $('banner').classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => $('banner').classList.remove('show'), 1600);
+}
+$('btn-outfit').onclick = nextOutfit;
 $('btn-album').onclick = openAlbum;
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => closeModals();
 $('lightbox').onclick = () => $('lightbox').classList.remove('show');
 $('snapbtn').onclick = trySnap;
 $('btn-reset').onclick = () => {
   if (!confirm('Start over? This clears every selfie in the album.')) return;
-  save = { photos: {}, visited: [], endingSeen: false }; persist(); updateCounter(); openAlbum();
+  save = { photos: {}, visited: [], endingSeen: false, outfit: anya.outfit }; persist(); updateCounter(); openAlbum();
 };
 
 // ---------- start ----------
@@ -614,7 +627,8 @@ async function boot() {
     ]);
   } catch { /* fonts are optional */ }
   world = buildWorld(scene);
-  anya = makeCharacter(ANYA_LOOK);
+  anya = makeAnya();
+  anya.setOutfit(save.outfit);
   scene.add(anya.root);
   resize();
   updateCounter();
