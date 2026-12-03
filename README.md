@@ -1,6 +1,6 @@
 # World Snaps
 
-Anya's Christmas 2026 game. A third-person selfie hunt through one cartoon city stitched together from famous streets around the world. At each of the 14 stops a celebrity waits beside a landmark: walk up, take a selfie, and it goes into her album as a polaroid. A full album shows a Christmas message.
+Anja's Christmas 2026 game. A third-person selfie hunt through one cartoon city stitched together from famous streets around the world. At each of the 14 stops a celebrity waits beside a landmark: walk up, take a selfie, and it goes into her album as a polaroid. A full album shows a Christmas message.
 
 ## Play locally
 
@@ -23,7 +23,7 @@ Controls: WASD or the arrow keys to walk, Shift to run, drag to look, Q/E to tur
 | `js/landmarks.js` | Joins the landmark builders, one per stop |
 | `js/landmark-row0.js`, `-row1.js`, `-row2.js` | The landmarks and their surroundings, by map row |
 | `js/landmark-build.js` | Merges landmark shapes into a few meshes |
-| `js/anya.js` | Anya's model, three outfits and selfie poses, based on family photos (the photos are not in this repo) |
+| `js/anja.js` | Anja's model, three outfits and selfie poses, based on family photos (the photos are not in this repo) |
 | `js/characters.js` | The chibi character rig for every celebrity |
 | `js/kit.js` | Toon materials, primitive helpers, canvas textures, water |
 | `js/main.js` | Game loop, controls, camera, selfie framing and capture, save, HUD |

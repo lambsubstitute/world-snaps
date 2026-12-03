@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { STOPS, CELL, ENDING_MESSAGE } from './stops.js';
 import { buildWorld } from './world.js';
-import { makeAnya, OUTFITS } from './anya.js';
+import { makeAnja, OUTFITS } from './anja.js';
 import { mat } from './kit.js';
 
 const $ = (id) => document.getElementById(id);
@@ -116,7 +116,7 @@ for (let i = 0; i < 26; i++) {
   scene.add(g);
 }
 
-let world, anya;
+let world, anja;
 
 // ---------- player ----------
 const pos = new THREE.Vector3(6, 0, 6);
@@ -209,9 +209,9 @@ function startSnap(r) {
   snap = { r, t: 0, captured: false, prev: pos.clone(), prevFacing: facing };
   r.celeb.root.position.copy(r.spot).addScaledVector(side, 0.56);
   r.celeb.root.rotation.y = faceCam;
-  anya.root.position.copy(r.spot).addScaledVector(side, -0.56);
-  anya.root.rotation.y = faceCam;
-  anya.setPose('selfie', r.index % 3);
+  anja.root.position.copy(r.spot).addScaledVector(side, -0.56);
+  anja.root.rotation.y = faceCam;
+  anja.setPose('selfie', r.index % 3);
   r.celeb.setPose('signature');
   r.label.visible = false;
   // Frame it: heads sit in the lower part of the shot, and the field of view
@@ -294,7 +294,7 @@ function endSnap() {
   r.label.visible = true;
   pos.copy(snap.prev);
   facing = snap.prevFacing;
-  anya.setPose('idle');
+  anja.setPose('idle');
   world.setFarVisibility(curCell);
   $('viewfinder').classList.remove('show');
   $('flash').classList.remove('go');
@@ -382,7 +382,7 @@ function openAlbum() {
     card.className = 'card';
     const src = save.photos[s.id];
     if (src) {
-      const img = new Image(); img.src = src; img.alt = `Anya and ${s.celeb} at ${s.landmark}`;
+      const img = new Image(); img.src = src; img.alt = `Anja and ${s.celeb} at ${s.landmark}`;
       card.appendChild(img);
       card.onclick = () => { $('lightimg').src = src; $('lightbox').classList.add('show'); };
     } else {
@@ -392,7 +392,7 @@ function openAlbum() {
     }
     grid.appendChild(card);
   }
-  $('albumtitle').textContent = `Anya's Album · ${foundCount()} / ${TOTAL}`;
+  $('albumtitle').textContent = `Anja's Album · ${foundCount()} / ${TOTAL}`;
   openModal('albummodal');
 }
 function showEnding() {
@@ -408,9 +408,9 @@ function showEnding() {
 $('btn-map').onclick = openMap;
 function nextOutfit() {
   if (state !== 'play') return;
-  anya.setOutfit(anya.outfit + 1);
-  save.outfit = anya.outfit; persist();
-  $('banner-street').textContent = OUTFITS[anya.outfit];
+  anja.setOutfit(anja.outfit + 1);
+  save.outfit = anja.outfit; persist();
+  $('banner-street').textContent = OUTFITS[anja.outfit];
   $('banner-city').textContent = 'New outfit!';
   $('banner').classList.add('show');
   clearTimeout(bannerTimer);
@@ -423,7 +423,7 @@ $('lightbox').onclick = () => $('lightbox').classList.remove('show');
 $('snapbtn').onclick = trySnap;
 $('btn-reset').onclick = () => {
   if (!confirm('Start over? This clears every selfie in the album.')) return;
-  save = { photos: {}, visited: [], endingSeen: false, outfit: anya.outfit }; persist(); updateCounter(); openAlbum();
+  save = { photos: {}, visited: [], endingSeen: false, outfit: anja.outfit }; persist(); updateCounter(); openAlbum();
 };
 
 // ---------- start ----------
@@ -542,9 +542,9 @@ function frame(now) {
       }
     }
     if (state === 'title') yaw += dt * 0.12;
-    anya.root.position.copy(pos);
-    anya.root.rotation.y = facing;
-    anya.update(dt, speedNow);
+    anja.root.position.copy(pos);
+    anja.root.rotation.y = facing;
+    anja.update(dt, speedNow);
 
     // which stop are we in?
     const c = world.cellAt(pos.x, pos.z);
@@ -592,7 +592,7 @@ function frame(now) {
     if (mapTimer <= 0 && state === 'play') { mapTimer = 0.25; drawMap($('minimap'), false); }
   } else if (state === 'snap') {
     snap.t += dt;
-    anya.update(dt, 0);
+    anja.update(dt, 0);
     aimSun(snap.r.spot);
     renderer.render(scene, selfieCam);
     if (!snap.captured && snap.t > 0.45) {
@@ -627,9 +627,9 @@ async function boot() {
     ]);
   } catch { /* fonts are optional */ }
   world = buildWorld(scene);
-  anya = makeAnya();
-  anya.setOutfit(save.outfit);
-  scene.add(anya.root);
+  anja = makeAnja();
+  anja.setOutfit(save.outfit);
+  scene.add(anja.root);
   resize();
   updateCounter();
   $('btn-start').textContent = foundCount() ? 'Keep exploring' : 'Start the tour';

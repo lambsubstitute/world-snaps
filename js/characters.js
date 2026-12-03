@@ -1,4 +1,4 @@
-// Chibi cartoon character rig shared by Anya and the celebrities.
+// Chibi cartoon character rig shared by Anja and the celebrities.
 // Faces +z, feet at y=0, about 2 m tall. Built from primitives only.
 import * as THREE from 'three';
 import { mat, glow, canvasTex, texMat } from './kit.js';

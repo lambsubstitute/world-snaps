@@ -66,7 +66,7 @@ function budapest({ g, far, farOwn, obstacle }) {
   boat(r, -34, -52, 0.1, '#e8f1f5', '#ffffff', 1.1); boat(r, 23, -66, PI - 0.1, '#d9502e', '#fff6df', 0.8);
   r.flush(far, { shadow: false });
 
-  // Andrássy: chestnut trees, the yellow tram, a Christmas tree where Anya starts
+  // Andrássy: chestnut trees, the yellow tram, a Christmas tree where Anja starts
   const p = new Build();
   p.props(g, (t) => {
     for (let x = -26; x <= 26; x += 10) for (const z of [-9, 9]) { if (Math.abs(x) < 6 && z < 0) continue; PROPS.tree(t, x, z, 'round', 0.85); obstacle(x, z, 0.5); }

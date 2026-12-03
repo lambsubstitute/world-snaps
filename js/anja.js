@@ -1,4 +1,4 @@
-// Anya: the player character. A more detailed model than the celebrities, with
+// Anja: the player character. A more detailed model than the celebrities, with
 // three outfits. Same interface as makeCharacter: root, head, update, setPose.
 // Faces +z, feet at y=0, about 2 m tall.
 import * as THREE from 'three';
@@ -79,7 +79,7 @@ function facePatch(x0, x1, top, bottom, lift, R = 0.38) {
   return g;
 }
 
-export function makeAnya() {
+export function makeAnja() {
   const root = new THREE.Group(), body = new THREE.Group();
   root.add(body);
   const part = (g, c, x, y, z, parent = body) => {
@@ -150,7 +150,7 @@ export function makeAnya() {
   const chain = on(2, part(new THREE.TorusGeometry(0.135, 0.012, 8, 28), C.gold, 0, 1.23, 0.035));
   chain.rotation.x = PI / 2 + 0.3;
 
-  // ---------- arms: arms[0] is on Anya's right (x < 0) ----------
+  // ---------- arms: arms[0] is on Anja's right (x < 0) ----------
   const arms = [];
   for (const sx of [-1, 1]) {
     const sh = new THREE.Group();

@@ -289,7 +289,7 @@ function la({ g, far, farOwn, obstacle }) {
   });
   p.flush(g);
   const sign = (w, h, t, px, x, y, z, bg, fg) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: canvasTex(512, Math.round(512 * h / w), (c, W, Hh) => { c.fillStyle = bg; c.fillRect(0, 0, W, Hh); c.fillStyle = fg; c.font = `800 ${px}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; t.forEach((s, i) => c.fillText(s, W / 2, Hh * (i + 0.5) / t.length + 3)); }) })); m.position.set(x, y, z); g.add(m); };
-  sign(11.8, 2.9, ['PREMIERE TONIGHT', '★ ANYA ★'], 52, 10, 7.7, -18.82, '#fff8e0', '#c2163f');
+  sign(11.8, 2.9, ['PREMIERE TONIGHT', '★ ANJA ★'], 52, 10, 7.7, -18.82, '#fff8e0', '#c2163f');
   // red carpet with gold posts along the north pavement
   const q = new Build();
   q.box(4, 0.1, 2.4, '#d3193f', 10, 0.02, -17.6);
