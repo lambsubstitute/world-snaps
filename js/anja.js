@@ -1,8 +1,9 @@
-// Anja: the player character. A more detailed model than the celebrities, with
-// three outfits. Same interface as makeCharacter: root, head, update, setPose.
+// Anja: the player character, with three outfits.
+// Same interface as the celebrities: root, head, update, setPose.
 // Faces +z, feet at y=0, about 2 m tall.
 import * as THREE from 'three';
 import { mat, glow, canvasTex, texMat } from './kit.js';
+import { lock, facePatch } from './figure.js';
 
 const PI = Math.PI;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -39,44 +40,6 @@ function dressTex(rx, ry) {
     };
     for (const [x, y] of [[16, 16], [48, 48], [48, 16], [16, 48]]) diamond(x, y);
   }, rx, ry);
-}
-
-// A lock of hair: a tube that follows points and changes thickness along the way.
-function lock(points, radii, seg = 18, around = 9) {
-  const curve = new THREE.CatmullRomCurve3(points);
-  const g = new THREE.TubeGeometry(curve, seg, 1, around, false);
-  const p = g.attributes.position, ring = around + 1, v = V(0, 0, 0);
-  for (let i = 0; i <= seg; i++) {
-    const t = i / seg, f = t * (radii.length - 1), k = Math.min(Math.floor(f), radii.length - 2);
-    const r = radii[k] + (radii[k + 1] - radii[k]) * (f - k), o = curve.getPointAt(t);
-    for (let j = 0; j < ring; j++) {
-      v.fromBufferAttribute(p, i * ring + j).sub(o).multiplyScalar(r).add(o);
-      p.setXYZ(i * ring + j, v.x, v.y, v.z);
-    }
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-// A patch that hugs the front of the head, between two curves.
-function facePatch(x0, x1, top, bottom, lift, R = 0.38) {
-  const nx = 20, ny = 5, pos = [], idx = [];
-  for (let i = 0; i <= nx; i++) {
-    const x = x0 + (x1 - x0) * i / nx, a = top(x), b = bottom(x);
-    for (let j = 0; j <= ny; j++) {
-      const y = a + (b - a) * j / ny;
-      pos.push(x, y, Math.sqrt(Math.max(0.001, R * R - x * x - y * y)) + lift);
-      if (i < nx && j < ny) {
-        const k = i * (ny + 1) + j;
-        idx.push(k, k + 1, k + ny + 1, k + 1, k + ny + 2, k + ny + 1);
-      }
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
 }
 
 export function makeAnja() {

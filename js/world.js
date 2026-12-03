@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CELL, STOPS } from './stops.js';
 import { plane, canvasTex, texMat, textSprite, rng, waterTex } from './kit.js';
 import { Baker, bakedMesh, makeBuilding, STYLES, shade, psignUV, uCone, uCyl, uDome, uSph, uTorus } from './buildings.js';
-import { makeCharacter } from './characters.js';
+import { makeCeleb } from './celebs.js';
 import { LANDMARKS } from './landmarks.js';
 
 const H = CELL / 2;
@@ -460,7 +460,7 @@ export function buildWorld(scene) {
     LANDMARKS[s.id]?.(ctx);
 
     // Celebrity
-    const celeb = makeCharacter(s.celebLook);
+    const celeb = makeCeleb(s.id);
     const spot = new THREE.Vector3(cx + s.spot[0], 0, cz + s.spot[1]);
     const look = new THREE.Vector3(cx + s.look[0], s.look[1], cz + s.look[2]);
     celeb.root.position.copy(spot);

@@ -17,14 +17,15 @@ Controls: WASD or the arrow keys to walk, Shift to run, drag to look, Q/E to tur
 | File | What's in it |
 |---|---|
 | `index.html` | Page, HUD, title screen, album, map, ending, all CSS |
-| `js/stops.js` | **The content.** The 14 stops (street, city, landmark, celebrity, their look, what they say, where they stand) and the ending message |
+| `js/stops.js` | **The content.** The 14 stops (street, city, landmark, celebrity, what they say, where they stand) and the ending message |
 | `js/world.js` | Builds the city: grid cells, ground textures, roads, building rows by style, props, collision |
 | `js/buildings.js` | The 13 local building styles: facades, shopfronts, roofs, trim |
 | `js/landmarks.js` | Joins the landmark builders, one per stop |
 | `js/landmark-row0.js`, `-row1.js`, `-row2.js` | The landmarks and their surroundings, by map row |
 | `js/landmark-build.js` | Merges landmark shapes into a few meshes |
 | `js/anja.js` | Anja's model, three outfits and selfie poses, based on family photos (the photos are not in this repo) |
-| `js/characters.js` | The chibi character rig for every celebrity |
+| `js/figure.js` | The shared figure builder for celebrities: body, face, hair, clothes, poses |
+| `js/celebs.js` | The 14 celebrities, one builder per stop `id` |
 | `js/kit.js` | Toon materials, primitive helpers, canvas textures, water |
 | `js/main.js` | Game loop, controls, camera, selfie framing and capture, save, HUD |
 
@@ -32,7 +33,7 @@ Controls: WASD or the arrow keys to walk, Shift to run, drag to look, Q/E to tur
 
 Each stop is a 60 m cell on a 5 by 3 grid, walked in a snake: Budapest to New York along the top row, back from Rome to Los Angeles, then Rio to Sydney. Cells open onto the previous and next stop. The other sides are lined with buildings, a railing (where a landmark sits beyond it) or nothing. Big landmarks sit outside the grid. They only show when you're at that stop or next door, so the pyramids never photobomb the Taj Mahal.
 
-To swap a stop, edit its entry in `js/stops.js` and its builder in `js/landmark-row*.js` (keyed by `id`). `spot` is where the celebrity stands. `look` is the point the selfie camera frames; it widens its view until that point fits.
+To swap a stop, edit its entry in `js/stops.js`, its landmark in `js/landmark-row*.js` and its celebrity in `js/celebs.js` (both keyed by `id`). `spot` is where the celebrity stands. `look` is the point the selfie camera frames; it widens its view until that point fits.
 
 ## Things to change before Christmas
 

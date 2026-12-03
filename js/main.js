@@ -245,6 +245,7 @@ photoRT.isXRRenderTarget = true;
 photoRT.texture.colorSpace = THREE.SRGBColorSpace;
 photoRT.texture.internalFormat = 'RGBA8'; // must match the multisampled buffer or the copy fails
 function capture(r) {
+  r.celeb.openEyes();
   // Draw into an off-screen buffer at a fixed 4:3, so the visible canvas is never
   // touched and portrait phones don't crop the photo.
   photoCam.copy(selfieCam);
