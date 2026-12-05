@@ -499,7 +499,7 @@ export function makeFigure(o) {
         case 'open': P[0] = [-0.25, -1.4 + wig * 0.15]; P[1] = [0.35, 1.3]; P[2] = [-0.25, 0]; P[3] = [-0.1, 0]; break;
         case 'paint': P[0] = [-0.35, -0.7]; P[2] = [-1.7, -0.1 + wig * 0.5]; P[1] = [-0.35, 0.12]; P[3] = [-1.15, -0.15]; break;
         case 'hip': P[0] = [0.15, -0.8]; P[2] = [-0.35, 1.5]; break;
-        case 'glam': P[0] = [0.1, -2.5]; P[2] = [-0.4, 1.55]; P[1] = [0.1, 0.22]; break;      // hand behind the head
+        case 'glam': P[0] = [0.3, -2.3]; P[2] = [0.5, -1.6]; P[1] = [0.1, 0.22]; break;      // hand behind the head
         case 'royal': P[0] = [-0.5, -0.5]; P[2] = [-1.75, -0.15 + wig * 0.3]; break;
       }
       const k = first ? 1 : 1 - Math.exp(-dt * 12); first = false;
