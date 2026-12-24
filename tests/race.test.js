@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STOPS } from '../js/stops.js';
 import { PLAYERS, lineFor } from '../js/players.js';
-import { CELEB_AT, COUNTDOWN_MS, PAIRS, TOTAL, clockText, pickStarts, route, startAt } from '../js/race.js';
+import { CELEB_AT, COUNTDOWN_MS, TOTAL, TRIOS, clockText, pickStarts, startAt } from '../js/race.js';
+import { CELLS, LINKS, waysOut } from '../js/stops.js';
+import { makeRoutes, onStreet } from '../tools/routes.mjs';
 import { makeRoom } from '../server/src/room.js';
 import { makeHub } from '../server/src/hub.js';
 import { PROTO } from '../js/proto.js';
@@ -15,27 +17,37 @@ function started(who = [0, 1, 2]) {
   return room;
 }
 
-test('paired starts are fair, and always mean doubling back', () => {
-  for (const [a, b] of PAIRS) {
-    assert.ok(Math.abs(route(a).best - route(b).best) < 20, `${a} and ${b}`);
-    for (const k of [a, b]) { assert.ok(route(k).best > route(0).best * 1.15); assert.ok(route(k).wrong > 100); }
+test('the streets join up at both ends, and every selfie can be walked to', () => {
+  const joined = (a, b) => LINKS.some((l) => [CELLS[l.a].id, CELLS[l.b].id].sort().join() === [a, b].sort().join());
+  for (const [a, b] of [['budapest', 'la'], ['la', 'rio'], ['newyork', 'rome'], ['rome', 'corner'], ['corner', 'sydney']]) assert.ok(joined(a, b), `${a} to ${b}`);
+  // both sides of a join agree about it, and you can stand on it
+  const back = { n: 's', s: 'n', e: 'w', w: 'e' };
+  for (const { a, b, lane } of LINKS) {
+    const [A, B] = [CELLS[a], CELLS[b]], side = B.col > A.col ? 'e' : B.col < A.col ? 'w' : B.row > A.row ? 's' : 'n';
+    for (const [i, s] of [[a, side], [b, back[side]]]) assert.ok(waysOut(i)[lane ? 'lanes' : 'open'].has(s));
+    assert.ok(onStreet((A.col + B.col) * 30, (A.row + B.row) * 30), `${A.id} to ${B.id}`);
   }
 });
 
-test('racers are spread over both ends of one pair, never the same pair twice running', () => {
+test('three starts at a time are fair: the shortest routes match', () => {
+  const routes = makeRoutes();
+  for (const trio of TRIOS) {
+    const m = trio.flatMap((k) => PLAYERS.map((_, who) => routes.best(startAt(k, who)).length));
+    assert.ok(Math.max(...m) - Math.min(...m) < 15, `${trio}: ${m.map(Math.round)}`);
+  }
+});
+
+test('everyone gets a start of their own, never the same trio twice running', () => {
   let last = -1; const seen = new Set();
-  for (let i = 0; i < 300; i++) {
-    const { pair, starts } = pickStarts(3, last);
-    assert.notEqual(pair, last);
-    assert.equal(new Set(starts).size, 2);
-    assert.ok(starts.every((s) => PAIRS[pair].includes(s)));
-    last = pair; seen.add(starts.join());
+  for (let i = 0; i < 400; i++) {
+    const { trio, starts } = pickStarts(3, last);
+    assert.notEqual(trio, last);
+    assert.deepEqual([...starts].sort(), [...TRIOS[trio]].sort());
+    last = trio; seen.add(starts.join());
   }
-  assert.equal(seen.size, 18);     // 3 pairs, 6 ways round each
-});
-
-test('two on one stop stand apart', () => {
-  assert.ok(Math.abs(startAt(3, 0).x - startAt(3, 1).x) >= 2);
+  assert.equal(seen.size, 18);     // 3 trios, 6 ways round each
+  const two = pickStarts(2).starts;
+  assert.equal(new Set(two).size, 2);
 });
 
 test('the race starts only when everyone here is ready', () => {

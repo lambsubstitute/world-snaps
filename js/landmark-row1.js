@@ -279,22 +279,22 @@ function la({ g, far, farOwn, obstacle }) {
   const p = new Build();
   p.props(g, (t) => {
     for (const z of [-26, -17, -9, 9, 17, 26]) { PROPS.tree(t, -24, z, 'palm', 0.9); obstacle(-24, z, 0.5); }
-    for (let x = -24; x <= 26; x += 12) { if (x > -20) { PROPS.tree(t, x, -17, 'palm', 0.9); obstacle(x, -17, 0.5); } }
+    for (const x of [-12, 10, 24]) { PROPS.tree(t, x, -17, 'palm', 0.9); obstacle(x, -17, 0.5); }
   });
   // cinema marquee that sticks out over the pavement
-  p.at(10, 6, -19.5, 0, () => {
+  p.at(15, 6, -19.5, 0, () => {
     p.box(12.6, 3.4, 1.2, '#7a1f3a', 0, 0, 0); p.box(13, 0.3, 1.5, '#f2c23a', 0, 3.4, 0); p.box(13, 0.3, 1.5, '#f2c23a', 0, -0.3, 0);
     for (let i = 0; i < 20; i++) for (const y of [-0.15, 3.55]) p.sph(0.14, '*#fff0a0', -6.2 + i * 0.65, y, 0.82, 1, 1, 1, 6, 4);
     p.box(2.2, 6, 0.9, '#b8264f', 0, 3.7, -0.1); p.box(2.6, 0.3, 1.1, '#f2c23a', 0, 9.7, -0.1); for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + PI / 2; p.beam([0, 11, 0], [Math.cos(a) * 1.2, 11 + Math.sin(a) * 1.2, 0], 0.4, '*#ffe03d'); }
   });
   p.flush(g);
   const sign = (w, h, t, px, x, y, z, bg, fg) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: canvasTex(512, Math.round(512 * h / w), (c, W, Hh) => { c.fillStyle = bg; c.fillRect(0, 0, W, Hh); c.fillStyle = fg; c.font = `800 ${px}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; t.forEach((s, i) => c.fillText(s, W / 2, Hh * (i + 0.5) / t.length + 3)); }) })); m.position.set(x, y, z); g.add(m); };
-  sign(11.8, 2.9, ['PREMIERE TONIGHT', '★ ANJA ★'], 52, 10, 7.7, -18.82, '#fff8e0', '#c2163f');
+  sign(11.8, 2.9, ['PREMIERE TONIGHT', '★ ANJA ★'], 52, 15, 7.7, -18.82, '#fff8e0', '#c2163f');
   // red carpet with gold posts along the north pavement
   const q = new Build();
-  q.box(4, 0.1, 2.4, '#d3193f', 10, 0.02, -17.6);
-  for (const x of [8, 12]) for (const z of [-18.6, -16.6]) { q.cyl(0.18, 0.2, 0.08, '#f2c23a', x, 0.12, z, 8); q.cyl(0.05, 0.05, 1, '#f2c23a', x, 0.15, z, 6); q.sph(0.11, '#f2c23a', x, 1.2, z, 1, 1, 1, 7, 5); }
-  for (const x of [8, 12]) q.path([[x, 1.05, -18.6], [x, 0.75, -17.6], [x, 1.05, -16.6]], 0.08, '#d3193f');
+  q.box(4, 0.1, 2.4, '#d3193f', 15, 0.02, -17.6);
+  for (const x of [13, 17]) for (const z of [-18.6, -16.6]) { q.cyl(0.18, 0.2, 0.08, '#f2c23a', x, 0.12, z, 8); q.cyl(0.05, 0.05, 1, '#f2c23a', x, 0.15, z, 6); q.sph(0.11, '#f2c23a', x, 1.2, z, 1, 1, 1, 7, 5); }
+  for (const x of [13, 17]) q.path([[x, 1.05, -18.6], [x, 0.75, -17.6], [x, 1.05, -16.6]], 0.08, '#d3193f');
   q.flush(g);
 }
 

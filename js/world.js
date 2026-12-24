@@ -1,6 +1,6 @@
 // Builds the stitched city: one cell per stop, joined end to end.
 import * as THREE from 'three';
-import { CELL, STOPS } from './stops.js';
+import { CELL, CELLS, LANE, LINKS, walkRects, waysOut } from './stops.js';
 import { plane, canvasTex, texMat, textSprite, rng, waterTex } from './kit.js';
 import { Baker, bakedMesh, makeBuilding, STYLES, shade, psignUV, uCone, uCyl, uDome, uSph, uTorus } from './buildings.js';
 import { makeCeleb } from './celebs.js';
@@ -358,6 +358,7 @@ export const PROPS = {
 // ---------- the world ----------
 // True if a lamp at cell-local (x, z) would stand in the middle of the stop's selfie.
 function blocksSelfie(s, x, z) {
+  if (!s.look) return false;
   let dx = s.look[0] - s.spot[0], dz = s.look[2] - s.spot[1];
   const len = Math.hypot(dx, dz); dx /= len; dz /= len;
   const ax = x - s.spot[0], az = z - s.spot[1];
@@ -374,31 +375,26 @@ export function buildWorld(scene) {
   // Far ground beneath everything
   plane(scene, 3000, 3000, '#9fd18b', 120, -0.30, 60);
 
-  STOPS.forEach((s, i) => {
+  CELLS.forEach((s, i) => {
     const R = rng(1000 + i * 77);
     const cx = s.col * CELL, cz = s.row * CELL;
     const g = new THREE.Group(); g.position.set(cx, 0, cz); scene.add(g);
     const far = new THREE.Group(); far.position.set(cx, 0, cz); scene.add(far);
     const farOwn = new THREE.Group(); farOwn.position.set(cx, 0, cz); scene.add(farOwn);
 
-    const open = new Set();
-    for (const j of [i - 1, i + 1]) {
-      const o = STOPS[j]; if (!o) continue;
-      if (o.col > s.col) open.add('e'); if (o.col < s.col) open.add('w');
-      if (o.row > s.row) open.add('s'); if (o.row < s.row) open.add('n');
-    }
+    const { open, lanes } = waysOut(i);
     const inset = {}, front = {};
     for (const side of ['n', 's', 'e', 'w']) {
       inset[side] = open.has(side) ? H : (s.inset?.[side] ?? 20);
       front[side] = s.front?.[side] ?? inset[side];
     }
-    rects.push({ x0: cx - inset.w, x1: cx + inset.e, z0: cz - inset.n, z1: cz + inset.s });
+    rects.push(...walkRects(i));
 
     // Everything static in the cell is baked into a few merged meshes.
     const B = new Baker();
     makeGround(g, s);
     skirt(B);
-    if (s.road) makeRoad(B, open);
+    if (s.road) makeRoad(B, new Set([...open, ...lanes, ...(s.roadEnd || '')]));
     if (s.ground === 'scramble') makeScramble(B);
 
     // Closed sides
@@ -419,7 +415,7 @@ export function buildWorld(scene) {
       let u0 = -H, u1 = H;
       if (side === 'e' || side === 'w') { if (built('n')) u0 = -front.n + 0.1; if (built('s')) u1 = front.s - 0.1; }
       let segs = [[u0, u1]];
-      for (const [a, b] of s.gaps?.[side] || []) segs = segs.flatMap(([x, y]) => [[x, Math.min(y, a - 0.6)], [Math.max(x, b + 0.6), y]]).filter(([x, y]) => y - x > 3);
+      for (const [a, b] of [...(s.gaps?.[side] || []), ...(lanes.has(side) ? [[-LANE, LANE]] : [])]) segs = segs.flatMap(([x, y]) => [[x, Math.min(y, a - 0.6)], [Math.max(x, b + 0.6), y]]).filter(([x, y]) => y - x > 3);
       const styleName = s.style, S = STYLES[styleName];
       for (const [a, b] of segs) {
         const row = [];
@@ -459,6 +455,9 @@ export function buildWorld(scene) {
     };
     LANDMARKS[s.id]?.(ctx);
 
+    const center = new THREE.Vector3(cx, 0, cz);
+    if (!s.celeb) { runtime.push({ stop: s, index: i, g, far, farOwn, fine, center }); return; }
+
     // Celebrity
     const celeb = makeCeleb(s.id);
     const spot = new THREE.Vector3(cx + s.spot[0], 0, cz + s.spot[1]);
@@ -473,7 +472,7 @@ export function buildWorld(scene) {
     scene.add(celeb.root);
     obstacles.push({ x: spot.x, z: spot.z, r: 0.55, celeb: i });
 
-    runtime.push({ stop: s, index: i, g, far, farOwn, fine, celeb, label, spot, look, dir, center: new THREE.Vector3(cx, 0, cz) });
+    runtime.push({ stop: s, index: i, g, far, farOwn, fine, celeb, label, spot, look, dir, center });
   });
 
   function inRects(x, z) {
@@ -487,15 +486,20 @@ export function buildWorld(scene) {
   }
   function cellAt(x, z) {
     const col = Math.round(x / CELL), row = Math.round(z / CELL);
-    return STOPS.findIndex(s => s.col === col && s.row === row);
+    return CELLS.findIndex(s => s.col === col && s.row === row);
   }
+  // Whose landmarks show from each cell: its own and those of the cells it joins. The
+  // corner has none, so Rome and Sydney see each other's through it.
+  const sees = CELLS.map((_, i) => new Set([i, ...LINKS.flatMap((l) => (l.a === i ? [l.b] : l.b === i ? [l.a] : []))]));
+  const rome = CELLS.findIndex((s) => s.id === 'rome'), sydney = CELLS.findIndex((s) => s.id === 'sydney');
+  sees[rome].add(sydney); sees[sydney].add(rome);
   function setFarVisibility(cur, selfieOnly = -1) {
     const here = runtime[cur]?.stop;
     for (const r of runtime) {
       // Sills, railings and other small trim: only this cell and the ones touching it.
       const close = !here || Math.max(Math.abs(r.stop.col - here.col), Math.abs(r.stop.row - here.row)) <= 1;
       for (const m of r.fine) m.visible = close;
-      const near = selfieOnly >= 0 ? r.index === selfieOnly : Math.abs(r.index - cur) <= 1;
+      const near = selfieOnly >= 0 ? r.index === selfieOnly : !!sees[cur]?.has(r.index);
       r.far.visible = near;
       r.farOwn.visible = selfieOnly >= 0 ? r.index === selfieOnly : r.index === cur;
     }
@@ -503,7 +507,7 @@ export function buildWorld(scene) {
   function update(dt, t) {
     for (const w of waterTex) { w.offset.x += dt * 0.02; w.offset.y += dt * 0.012; }
     for (const a of animated) a(dt, t);
-    for (const r of runtime) r.celeb.update(dt, 0);
+    for (const r of runtime) r.celeb?.update(dt, 0);
   }
   return { rects, obstacles, stops: runtime, isWalkable, inRects, cellAt, setFarVisibility, update };
 }

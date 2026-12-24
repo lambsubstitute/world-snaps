@@ -137,7 +137,7 @@ export function makeRaceMode(game) {
   function countdown() {
     const ms = left();
     let t = '', sub = '';
-    if (ms > 3000) { t = STOPS[mine().start].city; sub = 'You start here. Which end of the map first?'; }
+    if (ms > 3000) { t = STOPS[mine().start].city; sub = 'You start here. Which way round?'; }
     else if (ms > 0) t = String(Math.ceil(ms / 1000));
     else if (ms > -900) t = 'Go!';
     if (t === cdText) return;

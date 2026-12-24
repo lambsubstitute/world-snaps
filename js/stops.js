@@ -1,8 +1,10 @@
 // The 14 stops. Each is one 60 m cell on a 5x3 grid, walked in order
-// (snake: row 0 west->east, row 1 east->west, row 2 west->east).
+// (snake: row 0 west->east, row 1 east->west, row 2 west->east). The rows are also
+// joined at both ends: see LINKS below.
 // Local coords: x east, z south, origin = cell centre. Sides: n=-z s=+z e=+x w=-x.
 //   inset:  how far the walkable area reaches towards a CLOSED side (default 20)
 //   front:  where that side's building fronts sit (default = inset)
+//   roadEnd: a side the road runs up to although it is closed
 //   bands:  what lines a closed side: 'buildings' (default) | 'low' | 'rail' | 'none'
 //   spot:   where the celebrity waits; look: the landmark point the selfie frames
 
@@ -11,7 +13,7 @@ export const CELL = 60;
 export const STOPS = [
   {
     id: 'budapest', street: 'Andrássy Avenue', city: 'Budapest', landmark: 'Hungarian Parliament',
-    celeb: 'Harry Houdini', col: 0, row: 0, style: 'classic', ground: 'cobble', road: true,
+    celeb: 'Harry Houdini', col: 0, row: 0, style: 'classic', ground: 'cobble', road: true, roadEnd: 'w',
     inset: { n: 22 }, bands: { n: 'rail' },
     spot: [0, -15], look: [0, 16, -95],
     line: "Szia, Anja! I escaped from a locked trunk to be here. Selfie?",
@@ -103,11 +105,50 @@ export const STOPS = [
   {
     id: 'sydney', street: 'Circular Quay', city: 'Sydney', landmark: 'Sydney Opera House',
     celeb: 'Kylie Minogue', col: 3, row: 2, style: 'harbour', ground: 'plaza', road: false,
-    inset: { e: 22, s: 22 }, bands: { e: 'rail', s: 'rail' },
+    inset: { s: 22 }, bands: { s: 'rail' },
     spot: [6, 15], look: [18, 12, 62],
     line: "G'day Anja! I should be so lucky — a selfie with you!",
   },
 ];
+
+// The empty corner of the grid: a harbour square with no celebrity, joining Rome to Sydney.
+export const CORNER = {
+  id: 'corner', street: 'The Rocks', city: 'Sydney', col: 4, row: 2, style: 'harbour', ground: 'plaza', road: false,
+  inset: { e: 22, s: 22 }, bands: { e: 'rail', s: 'rail' },
+};
+// Every 60 m cell: the 14 stops, then the corner.
+export const CELLS = [...STOPS, CORNER];
+
+// Which cells join up. Most joins are the full width of the street; a lane is a side
+// road cut through the buildings, LANE metres either side of the middle.
+export const LANE = 7;
+const cellNo = (id) => CELLS.findIndex((s) => s.id === id);
+export const LINKS = [
+  ...STOPS.slice(1).map((_, i) => ({ a: i, b: i + 1, lane: false })),
+  { a: cellNo('budapest'), b: cellNo('la'), lane: true },
+  { a: cellNo('rome'), b: cellNo('corner'), lane: true },
+  { a: cellNo('sydney'), b: cellNo('corner'), lane: false },
+];
+// The sides of cell i you can leave by: { open: full width, lanes: side roads }.
+export function waysOut(i) {
+  const s = CELLS[i], open = new Set(), lanes = new Set();
+  for (const l of LINKS) {
+    if (l.a !== i && l.b !== i) continue;
+    const o = CELLS[l.a === i ? l.b : l.a];
+    (l.lane ? lanes : open).add(o.col > s.col ? 'e' : o.col < s.col ? 'w' : o.row > s.row ? 's' : 'n');
+  }
+  return { open, lanes };
+}
+// The ground you can walk on in cell i, in world metres (street furniture not counted).
+export function walkRects(i) {
+  const s = CELLS[i], { open, lanes } = waysOut(i), H = CELL / 2, x = s.col * CELL, z = s.row * CELL;
+  const r = (side) => (open.has(side) ? H : s.inset?.[side] ?? 20);
+  const rects = [{ x0: x - r('w'), x1: x + r('e'), z0: z - r('n'), z1: z + r('s') }];
+  // side roads run north and south
+  if (lanes.has('n')) rects.push({ x0: x - LANE, x1: x + LANE, z0: z - H, z1: z });
+  if (lanes.has('s')) rects.push({ x0: x - LANE, x1: x + LANE, z0: z, z1: z + H });
+  return rects;
+}
 
 // Shown when the album is full. The family should rewrite this.
 export const ENDING_MESSAGE = {

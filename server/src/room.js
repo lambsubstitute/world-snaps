@@ -25,7 +25,7 @@ export function makeRoom({ saved = null, now = 0, rand = Math.random, rules = {}
 	const R = { ...RULES, ...rules };
 	// phase: lobby (no race yet), race, done (results on show; ready again to go again)
 	const S = saved || {
-		phase: "lobby", go: 0, races: 0, pair: -1, winner: -1, lastTick: now,
+		phase: "lobby", go: 0, races: 0, trio: -1, winner: -1, lastTick: now,
 		people: PLAYERS.map(nobody), wins: PLAYERS.map(() => 0), best: PLAYERS.map(() => null),
 	};
 	const { people } = S;
@@ -46,13 +46,13 @@ export function makeRoom({ saved = null, now = 0, rand = Math.random, rules = {}
 	// ---------- the race ----------
 	function begin(t) {
 		const going = people.map((p, i) => (p.status === "in" ? i : -1)).filter((i) => i >= 0);
-		const { pair, starts } = pickStarts(going.length, S.pair, rand);
+		const { trio, starts } = pickStarts(going.length, S.trio, rand);
 		people.forEach((p) => Object.assign(p, { ready: false, racing: false, shots: [], time: null }));
 		going.forEach((who, n) => {
 			const p = people[who];
 			Object.assign(p, { racing: true, start: starts[n] }, startAt(starts[n], who));
 		});
-		Object.assign(S, { phase: "race", go: t + COUNTDOWN_MS, pair, winner: -1, races: S.races + 1 });
+		Object.assign(S, { phase: "race", go: t + COUNTDOWN_MS, trio, winner: -1, races: S.races + 1 });
 		touch();
 	}
 	// Everybody here has to be ready. Somebody whose signal has gone doesn't hold it up.

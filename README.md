@@ -16,7 +16,7 @@ Controls: WASD or the arrow keys to walk, Shift to run, drag to look, Q/E to tur
 
 With the private link (`#k=<code>`), the title screen becomes a lobby for Anja, Nina and Laura. When everyone there is ready, they race to take all 14 selfies.
 
-- **Fair starts:** the city is one long street, so a start in the middle means running to one end and doubling back. Each race picks one of three pairs of mirror-image stops (London/Rio, New York/Los Angeles, Rome/Amsterdam) whose best routes are within about 16 m of each other. With three racing, two share a stop. See `js/race.js`.
+- **Fair starts:** the three streets join at both ends (Budapest to Los Angeles, and Rome round The Rocks to Sydney), so there is a choice of ways round. Each race picks one of three trios of stops whose shortest routes to all 14 selfies are within about 11 m of each other, and everyone gets a start of their own. See `TRIOS` in `js/race.js`; `node tools/routes.mjs` measures the routes.
 - Everyone runs at full speed and selfies take 1.25 seconds. A selfie counts when you press the button.
 - First to 14 wins. The others get two more minutes, then the results show. Racing alone is a time trial: it sets a best time but isn't a win, and it stops if somebody else turns up and taps ready.
 - Losing signal or reloading keeps your place and selfies.
@@ -53,7 +53,7 @@ Which sister gets which look is `look` in `js/players.js`. See every player side
 
 ## How the city fits together
 
-Each stop is a 60 m cell on a 5 by 3 grid, walked in a snake: Budapest to New York along the top row, back from Rome to Los Angeles, then Rio to Sydney. Cells open onto the previous and next stop. The other sides are lined with buildings, a railing (where a landmark sits beyond it) or nothing. Big landmarks sit outside the grid. They only show when you're at that stop or next door, so the pyramids never photobomb the Taj Mahal.
+Each stop is a 60 m cell on a 5 by 3 grid, walked in a snake: Budapest to New York along the top row, back from Rome to Los Angeles, then Rio to Sydney. The rows also join at both ends: a side road from Budapest to Los Angeles, and another from Rome to The Rocks, a square with no celebrity that leads on to Sydney. `LINKS` in `js/stops.js` says what joins what. The other sides are lined with buildings, a railing (where a landmark sits beyond it) or nothing. Big landmarks sit outside the grid. They only show when you're at that stop or one it joins, so the pyramids never photobomb the Taj Mahal.
 
 To swap a stop, edit its entry in `js/stops.js`, its landmark in `js/landmark-row*.js` and its celebrity in `js/celebs.js` (both keyed by `id`). `spot` is where the celebrity stands. `look` is the point the selfie camera frames; it widens its view until that point fits.
 

@@ -1,6 +1,6 @@
 // World Snaps: walk the stitched city, find the celebrities, take selfies.
 import * as THREE from 'three';
-import { STOPS, CELL, ENDING_MESSAGE } from './stops.js';
+import { STOPS, CELL, CELLS, LINKS, ENDING_MESSAGE } from './stops.js';
 import { SNAP_R } from './race.js';
 import { buildWorld } from './world.js';
 import { makeAnja, OUTFITS } from './anja.js';
@@ -205,6 +205,7 @@ let snap = null, polaroidTimer = 0;
 function nearCeleb() {
   if (curCell < 0) return null;
   const r = world.stops[curCell];
+  if (!r.celeb) return null;
   const d = Math.hypot(pos.x - r.celeb.root.position.x, pos.z - r.celeb.root.position.z);
   return { r, d };
 }
@@ -351,7 +352,7 @@ function drawMap(cv, big) {
   const ox = (w - cs * cols) / 2, oy = (h - cs * rows) / 2;
   const P = (col, row) => [ox + (col + 0.5) * cs, oy + (row + 0.5) * cs];
   c.lineWidth = cs * 0.22; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgba(255,255,255,0.55)';
-  c.beginPath(); STOPS.forEach((s, i) => { const [x, y] = P(s.col, s.row); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+  c.beginPath(); for (const l of LINKS) { const s = CELLS[l.a], o = CELLS[l.b]; c.moveTo(...P(s.col, s.row)); c.lineTo(...P(o.col, o.row)); } c.stroke();
   STOPS.forEach((s, i) => {
     const [x, y] = P(s.col, s.row);
     const got = has(s.id), seen = seenStop(s.id);
@@ -606,9 +607,9 @@ function frame(now) {
     if (c !== curCell && c >= 0 && past) {
       curCell = c;
       world.setFarVisibility(c);
-      const s = STOPS[c];
+      const s = CELLS[c];
       if (state === 'play' && !race?.held()) showBanner(s);
-      if (!race?.on && !save.visited.includes(s.id)) { save.visited.push(s.id); persist(); }
+      if (s.celeb && !race?.on && !save.visited.includes(s.id)) { save.visited.push(s.id); persist(); }
     }
 
     // celebrity nearby?
@@ -671,6 +672,8 @@ function frame(now) {
 window.__snaps = {
   goto(i) { const r = world.stops[i]; pos.set(r.spot.x - r.dir.x * 3, 0, r.spot.z - r.dir.z * 3); yaw = Math.atan2(-r.dir.x, -r.dir.z); },
   snap() { trySnap(); },
+  // stand at (x, z) in world metres, looking the way (dx, dz) points
+  stand(x, z, dx, dz) { pos.set(x, 0, z); yaw = Math.atan2(-dx, -dz); facing = yaw + Math.PI; camPosSmooth.set(0, 0, 0); },
   get state() { return state; },
   get cell() { return curCell; },
   get quality() { return { ratio: renderer.getPixelRatio(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },

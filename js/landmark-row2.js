@@ -243,8 +243,9 @@ function sydney({ g, far, farOwn, obstacle }) {
     }
     shell(-17.2, 11 * 0.0 - 11 + 22.2, 5, 5.2, 2.2, -1); shell(-13.8, 11.2, 5, 4.6, 2, 1);
   });
-  // Harbour Bridge: two lattice arches, deck, hangers, stone pylons
-  b.at(120, 0, 10, 0, () => {
+  // Harbour Bridge: two lattice arches, deck, hangers, stone pylons. Far enough south
+  // to stay clear of the Colosseum, which shows from the corner too.
+  b.at(120, 0, 55, 0, () => {
     const S = '#8793a1', SD = '#6b7784', ST = '#dcc8a0', n = 26, half = 46;
     const lo = (z) => 34.5 * (1 - Math.pow(z / half, 2)) + 1.5, up = (z) => lo(z) + 3.4 + 4.6 * Math.pow(Math.abs(z) / half, 2) * 0.9;
     for (const x of [-5, 5]) for (let i = 0; i < n; i++) {
@@ -263,20 +264,33 @@ function sydney({ g, far, farOwn, obstacle }) {
     b.cyl(0.1, 0.1, 5, '#eee', 0, up(0), 0, 5); b.box(0.12, 1.6, 2.8, '#24408f', 0, up(0) + 3.2, 1.5); b.box(0.2, 0.6, 0.9, '#e63946', 0, up(0) + 4, 0.6);
   });
   boat(b, -30, 40, 0.4, '#2f8a4a', '#fff0b8', 1.25); boat(b, 52, 44, 2.6, '#2f8a4a', '#fff0b8', 1.1);
-  for (const [x, z, c] of [[60, 8, '#ffffff'], [80, -14, '#ff8a3d'], [-24, 70, '#ffffff'], [70, 84, '#3db8ff']]) { b.box(3.4, 0.7, 1.2, '#ffffff', x, -0.3, z); b.cone(1.8, 6.4, c, x, 0.6, z, 3, 0.5); b.cyl(0.07, 0.07, 7, '#7a5a3a', x, 0, z, 5); }
+  for (const [x, z, c] of [[98, 12, '#ffffff'], [104, 34, '#ff8a3d'], [-24, 70, '#ffffff'], [70, 84, '#3db8ff']]) { b.box(3.4, 0.7, 1.2, '#ffffff', x, -0.3, z); b.cone(1.8, 6.4, c, x, 0.6, z, 3, 0.5); b.cyl(0.07, 0.07, 7, '#7a5a3a', x, 0, z, 5); }
   // far shore
   for (let i = 0; i < 12; i++) { const x = -60 + i * 22; b.sph(13, i % 2 ? '#5f9f58' : '#6fae62', x, -2, 205 + (i % 3) * 6, 1.4, 0.5, 0.6, 10, 6); b.box(5, 8 + (i % 4) * 3, 4, ['#f2e6d6', '#dfe8ee', '#f6d3c2'][i % 3], x + 8, -0.2, 190); }
   b.flush(far, { shadow: false });
   const p = new Build();
   p.props(g, (t) => {
     for (const x of [-20, -10]) { PROPS.bench(t, x, 18, PI); obstacle(x, 18, 1.1); }
-    for (const [x, z] of [[-24, -10], [24, 6], [-24, 10]]) { PROPS.tree(t, x, z, 'palm', 0.8); obstacle(x, z, 0.5); }
+    for (const [x, z] of [[-24, -10], [24, -14], [-24, 10]]) { PROPS.tree(t, x, z, 'palm', 0.8); obstacle(x, z, 0.5); }
   });
   // ferry wharf sign, mooring posts, a life ring
   p.at(-16, 0, 25, 0, () => { p.box(9, 0.3, 5, '#a97c50', 0, 0.1, 0); for (const x of [-4, 4]) for (const z of [-2, 2]) p.cyl(0.14, 0.14, 3.2, '#2f8a4a', x, 0.4, z, 7); p.box(9.6, 0.3, 5.6, '#2f8a4a', 0, 3.5, 0); p.prism(5.6, 1.2, 9.6, '#3fa35a', 0, 3.8, 0, PI / 2); p.box(3.4, 0.7, 0.14, '#fff0b8', 0, 3, -2.75); });
   for (let x = -26; x <= 20; x += 5) { p.cyl(0.18, 0.22, 0.7, '#30343c', x, 0, 22.6, 8); p.sph(0.24, '#30343c', x, 0.75, 22.6, 1, 0.7, 1, 8, 5); }
-  for (let i = 0; i < 8; i++) p.torus(0.45, 0.12, i % 2 ? '#e63946' : '#ffffff', 21.6, 1, 12, 0, PI / 2, i * PI / 4, 4, PI / 4, 6);
+  for (let i = 0; i < 8; i++) p.torus(0.45, 0.12, i % 2 ? '#e63946' : '#ffffff', 12, 1, 21.6, 0, 0, i * PI / 4, 4, PI / 4, 6);
   p.flush(g);
 }
 
-export const ROW2 = { rio, giza, agra, sydney };
+// ------------------------------------------------------------------ the corner: The Rocks
+// A harbour square between Rome and Sydney, with a view of the bridge.
+function corner({ g, obstacle }) {
+  const p = new Build();
+  p.props(g, (t) => {
+    PROPS.tree(t, 14, 13, 'xmas', 1.15); obstacle(14, 13, 2.6);
+    for (const [x, z] of [[-24, -14], [-13, -15], [13, -15], [20, -4]]) { PROPS.tree(t, x, z, 'palm', 0.85); obstacle(x, z, 0.5); }
+    for (const x of [-16, -6]) { PROPS.bench(t, x, 19, PI); obstacle(x, 19, 1.1); }
+  });
+  for (let x = -26; x <= 20; x += 5) { p.cyl(0.18, 0.22, 0.7, '#30343c', x, 0, 22.6, 8); p.sph(0.24, '#30343c', x, 0.75, 22.6, 1, 0.7, 1, 8, 5); }
+  p.flush(g);
+}
+
+export const ROW2 = { rio, giza, agra, sydney, corner };

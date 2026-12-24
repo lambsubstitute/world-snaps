@@ -69,7 +69,7 @@ function budapest({ g, far, farOwn, obstacle }) {
   // Andrássy: chestnut trees, the yellow tram, a Christmas tree where Anja starts
   const p = new Build();
   p.props(g, (t) => {
-    for (let x = -26; x <= 26; x += 10) for (const z of [-9, 9]) { if (Math.abs(x) < 6 && z < 0) continue; PROPS.tree(t, x, z, 'round', 0.85); obstacle(x, z, 0.5); }
+    for (let x = -26; x <= 26; x += 10) for (const z of [-9, 9]) { if (Math.abs(x) < 6) continue; PROPS.tree(t, x, z, 'round', 0.85); obstacle(x, z, 0.5); }
     PROPS.tree(t, 16, 14, 'xmas'); obstacle(16, 14, 2.2);
     for (const x of [-9, 9]) PROPS.bench(t, x, -19.4, 0);
   });
