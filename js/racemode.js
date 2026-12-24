@@ -205,7 +205,6 @@ export function makeRaceMode(game) {
   addEventListener('pagehide', () => net.hide(true));
   addEventListener('pageshow', () => net.hide(document.hidden));
   document.body.classList.add('lobby');
-  $('title-made').textContent = `Made for ${PLAYERS[0].name}, ${PLAYERS[1].name} & ${PLAYERS[2].name} · Christmas 2026`;
   net.open();
   draw();
 
