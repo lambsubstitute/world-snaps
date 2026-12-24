@@ -101,12 +101,52 @@
   #end-grid img { width: 72px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
   #end-grid img:nth-child(odd) { transform: rotate(-4deg); } #end-grid img:nth-child(even) { transform: rotate(3deg); }
 
+  /* online race */
+  #lobby, #racehud, #countdown, #racelink { display: none; }
+  body.lobby #lobby { display: block; width: min(560px, 100%); }
+  body.lobby #title .sub { display: none; }
+  body.lobby #title h1 { font-size: clamp(44px, min(11vw, 15vh), 104px); margin-bottom: 14px; }
+  body.lobby #btn-start { background: none; box-shadow: none; font-size: 17px; text-decoration: underline; text-shadow: 0 2px 6px rgba(0,0,0,.4); padding: 8px 16px; }
+  body.lobby #title .made { margin-top: 4px; }
+  #lobby-cards { display: flex; gap: 10px; }
+  #lobby-cards button { flex: 1; min-width: 0; background: var(--glass); border: 4px solid transparent; border-radius: 18px; padding: 10px 6px; color: var(--ink); box-shadow: var(--shadow); opacity: .85; }
+  #lobby-cards button.here { opacity: 1; }
+  #lobby-cards button.me { border-color: var(--c); background: #fff; }
+  #lobby-cards b { display: block; font-size: 23px; line-height: 1.15; color: var(--c); }
+  #lobby-cards span { font-size: 13px; font-weight: 700; display: block; min-height: 18px; }
+  #lobby-note { color: #fff; font-weight: 700; font-size: 17px; text-shadow: 0 2px 8px rgba(0,0,0,.45); margin: 12px 0; min-height: 26px; }
+  .big.waiting { background: #2f9e8f; box-shadow: 0 4px 0 #1f7469; }
+  body.racing #racehud { display: block; position: absolute; left: 16px; top: calc(max(14px, env(safe-area-inset-top)) + 48px); width: 190px; background: var(--glass); border-radius: 16px; box-shadow: var(--shadow); padding: 6px 12px 10px; }
+  #raceclock { font-size: 26px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  #racerows div { position: relative; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; padding-bottom: 5px; }
+  #racerows i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  #racerows b { flex: 1; } #racerows .me b { text-decoration: underline; }
+  #racerows u { position: absolute; left: 0; bottom: 1px; height: 3px; border-radius: 2px; background: var(--c); }
+  body.racing #countdown.show { display: block; position: absolute; top: 24%; left: 0; right: 0; text-align: center; color: #fff; }
+  #countdown b { display: block; font-size: clamp(64px, 17vw, 150px); line-height: 1; text-shadow: 0 5px 0 var(--pink-d), 0 10px 30px rgba(0,0,0,.3); }
+  #countdown span { font-size: 20px; font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  #countdown.pop b { animation: pop .35s ease-out; }
+  @keyframes pop { 0% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  #racelink.show { display: block; position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: #ffd23f; border-radius: 999px; padding: 6px 16px; font-weight: 800; white-space: nowrap; z-index: 1; }
+  #results .sheet { text-align: center; max-width: 620px; }
+  #results h2 { font-size: clamp(34px, 8vw, 52px); color: var(--pink-d); }
+  #results-table div { display: grid; grid-template-columns: 44px 1fr auto; align-items: baseline; gap: 0 10px; text-align: left; background: #fff; border-left: 8px solid var(--c); border-radius: 12px; padding: 8px 14px; margin-bottom: 8px; font-size: 20px; font-weight: 700; }
+  #results-table .n { color: var(--c); } #results-table span { font-variant-numeric: tabular-nums; } #results-table small { grid-column: 2 / 4; color: #8a7fa0; font-size: 14px; }
+  #results-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 12px 0; }
+  #results-grid img { width: 62px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,.2); cursor: pointer; }
+  #results-who { font-weight: 700; color: #8a7fa0; margin: 4px 0 8px; }
+  #results-sign { font-family: Caveat, cursive; font-size: clamp(22px, 6vw, 28px); line-height: 1.1; color: var(--pink-d); }
+  .ver { position: absolute; right: 10px; bottom: 6px; font-size: 11px; color: #fff; opacity: .7; }
+
   .snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
   .snow i { position: absolute; top: -10px; width: 8px; height: 8px; border-radius: 50%; background: #fff; opacity: .85; animation: fall linear infinite; }
   @keyframes fall { to { transform: translate(30px, 105vh); } }
 
   @media (max-width: 640px) {
     #minimap { display: none; }
+    body.racing #racehud { width: 158px; padding: 4px 10px 8px; }
+    #raceclock { font-size: 22px; }
+    #racerows div { font-size: 12.5px; }
     #counter { font-size: 17px; padding: 5px 12px; }
     .hbtn { font-size: 14px; padding: 5px 10px; }
     #topbtns { gap: 5px; }
@@ -126,6 +166,9 @@
   <div id="bubble"></div>
   <div id="hint" class="pill"><span class="keys">WASD / arrows to walk · Shift to run · drag to look · Space for a selfie</span><span class="touchy">Left thumb to walk · drag right side to look · tap the camera for a selfie</span></div>
   <div id="joy"><div id="knob"></div></div>
+  <div id="racehud"><div id="raceclock">0:00.0</div><div id="racerows"></div></div>
+  <div id="countdown"><b></b><span></span></div>
+  <div id="racelink">Lost signal. Keep going, your selfies are safe…</div>
   <button id="snapbtn"><span class="cam"></span><span id="snaplabel">Take selfie!</span><span class="key">Space</span></button>
 </div>
 
@@ -137,8 +180,14 @@
   <div class="snow" id="titlesnow"></div>
   <h1>World<br>Snaps</h1>
   <div class="sub">One city made of everywhere. 14 famous faces. One phone.</div>
+  <div id="lobby">
+    <div id="lobby-cards"></div>
+    <div id="lobby-note">Connecting…</div>
+    <button class="big" id="btn-ready" disabled>Pick who you are</button>
+  </div>
   <button class="big" id="btn-start" disabled>Loading…</button>
-  <div class="made">Made for Anja · Christmas 2026</div>
+  <div class="made" id="title-made">Made for Anja · Christmas 2026</div>
+  <div class="ver">v261224-2000</div>
 </div>
 
 <div class="modal" id="mapmodal"><div class="sheet">
@@ -152,6 +201,16 @@
   <h2 id="albumtitle">Anja's Album</h2>
   <div id="albumgrid"></div>
   <div class="row"><button class="ghost" id="btn-reset">Start over</button><button class="big" data-close>Back to exploring</button></div>
+</div></div>
+
+<div class="modal" id="results"><div class="sheet">
+  <h2 id="results-title"></h2>
+  <div id="results-table"></div>
+  <div id="results-grid"></div>
+  <div id="results-sign"></div>
+  <div id="results-who"></div>
+  <button class="big" id="btn-again"></button><br>
+  <button class="ghost" id="btn-leave">Leave the race</button>
 </div></div>
 
 <div class="modal" id="lightbox"><img id="lightimg" alt="Selfie"></div>
@@ -176,9 +235,33 @@
   }
 </script>
 <script type="importmap">
-  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "./js/anja.js": "./js/anja.js?v=261224-2000",
+    "./js/buildings.js": "./js/buildings.js?v=261224-2000",
+    "./js/celebs.js": "./js/celebs.js?v=261224-2000",
+    "./js/figure.js": "./js/figure.js?v=261224-2000",
+    "./js/kit.js": "./js/kit.js?v=261224-2000",
+    "./js/landmark-build.js": "./js/landmark-build.js?v=261224-2000",
+    "./js/landmark-row0.js": "./js/landmark-row0.js?v=261224-2000",
+    "./js/landmark-row1.js": "./js/landmark-row1.js?v=261224-2000",
+    "./js/landmark-row2.js": "./js/landmark-row2.js?v=261224-2000",
+    "./js/landmarks.js": "./js/landmarks.js?v=261224-2000",
+    "./js/main.js": "./js/main.js?v=261224-2000",
+    "./js/players.js": "./js/players.js?v=261224-2000",
+    "./js/proto.js": "./js/proto.js?v=261224-2000",
+    "./js/race-link.js": "./js/race-link.js?v=261224-2000",
+    "./js/race.js": "./js/race.js?v=261224-2000",
+    "./js/racemode.js": "./js/racemode.js?v=261224-2000",
+    "./js/racenet.js": "./js/racenet.js?v=261224-2000",
+    "./js/sisters.js": "./js/sisters.js?v=261224-2000",
+    "./js/stops.js": "./js/stops.js?v=261224-2000",
+    "./js/world.js": "./js/world.js?v=261224-2000"
+  }
+}
 </script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="./js/main.js?v=261224-2000"></script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data). It ignores file:// and localhost, so local copies and test runs aren't counted. -->
 <script data-goatcounter="https://lambsubstitute.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <!-- Play time (GoatCounter events): one event per visit at 1, 5, 15 and 30 minutes, counting only time the tab is on screen. -->

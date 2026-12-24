@@ -1,8 +1,13 @@
 // World Snaps: walk the stitched city, find the celebrities, take selfies.
 import * as THREE from 'three';
 import { STOPS, CELL, ENDING_MESSAGE } from './stops.js';
+import { SNAP_R } from './race.js';
 import { buildWorld } from './world.js';
 import { makeAnja, OUTFITS } from './anja.js';
+import { makeSister, outfitNames } from './sisters.js';
+import { PLAYERS, lineFor } from './players.js';
+import { RACING } from './race-link.js';
+import { makeRaceMode } from './racemode.js';
 import { mat } from './kit.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,7 +23,12 @@ try {
 function persist() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* storage full or blocked */ }
 }
-const foundCount = () => STOPS.filter((s) => save.photos[s.id]).length;
+// The online race, if this visitor has the private link. Race selfies are kept apart
+// from the album, which is Anja's own tour.
+let race = null;
+const has = (id) => (race?.on ? race.got.has(id) : !!save.photos[id]);
+const seenStop = (id) => !!race?.on || save.visited.includes(id);
+const foundCount = () => STOPS.filter((s) => has(s.id)).length;
 
 // ---------- renderer and scene ----------
 const canvas = $('game');
@@ -116,7 +126,8 @@ for (let i = 0; i < 26; i++) {
   scene.add(g);
 }
 
-let world, anja;
+let world, me;            // me: the model of whoever is playing
+let player = PLAYERS[0];
 
 // ---------- player ----------
 const pos = new THREE.Vector3(6, 0, 6);
@@ -180,16 +191,17 @@ canvas.addEventListener('wheel', (e) => { camDist = THREE.MathUtils.clamp(camDis
 // ---------- HUD ----------
 function updateCounter() { $('count').textContent = `${foundCount()} / ${TOTAL}`; }
 let bannerTimer = 0;
-function showBanner(s) {
-  $('banner-street').textContent = s.street;
-  $('banner-city').textContent = s.city;
+function toast(big, small, ms = 3200) {
+  $('banner-street').textContent = big;
+  $('banner-city').textContent = small;
   $('banner').classList.add('show');
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => $('banner').classList.remove('show'), 3200);
+  bannerTimer = setTimeout(() => $('banner').classList.remove('show'), ms);
 }
+const showBanner = (s) => toast(s.street, s.city, race?.on ? 1400 : 3200);
 
 // ---------- selfie ----------
-let snap = null;
+let snap = null, polaroidTimer = 0;
 function nearCeleb() {
   if (curCell < 0) return null;
   const r = world.stops[curCell];
@@ -198,7 +210,7 @@ function nearCeleb() {
 }
 function trySnap() {
   const n = nearCeleb();
-  if (!n || n.d > 4.5 || state !== 'play') return;
+  if (!n || n.d > SNAP_R || state !== 'play' || (race?.on && !race.canSnap(n.r.stop.id))) return;
   startSnap(n.r);
 }
 function startSnap(r) {
@@ -206,12 +218,14 @@ function startSnap(r) {
   const dir = r.dir;
   const side = new THREE.Vector3(dir.z, 0, -dir.x);
   const faceCam = Math.atan2(-dir.x, -dir.z);
-  snap = { r, t: 0, captured: false, prev: pos.clone(), prevFacing: facing };
+  // In a race the pause is short, and timed by the clock so a slow phone isn't held up for longer.
+  snap = { r, t: 0, captured: false, prev: pos.clone(), prevFacing: facing, quick: !!race?.on, at: performance.now() };
+  if (snap.quick) race.snap(r.stop.id);
   r.celeb.root.position.copy(r.spot).addScaledVector(side, 0.56);
   r.celeb.root.rotation.y = faceCam;
-  anja.root.position.copy(r.spot).addScaledVector(side, -0.56);
-  anja.root.rotation.y = faceCam;
-  anja.setPose('selfie', r.index % 3);
+  me.root.position.copy(r.spot).addScaledVector(side, -0.56);
+  me.root.rotation.y = faceCam;
+  me.setPose('selfie', r.index % 3);
   r.celeb.setPose('signature');
   r.label.visible = false;
   // Frame it: heads sit in the lower part of the shot, and the field of view
@@ -295,14 +309,15 @@ function endSnap() {
   r.label.visible = true;
   pos.copy(snap.prev);
   facing = snap.prevFacing;
-  anja.setPose('idle');
+  me.setPose('idle');
   world.setFarVisibility(curCell);
   $('viewfinder').classList.remove('show');
   $('flash').classList.remove('go');
-  $('polaroid').classList.remove('show');
+  if (snap.quick) polaroidTimer = setTimeout(() => $('polaroid').classList.remove('show'), 900);
+  else $('polaroid').classList.remove('show');
   snap = null;
   state = 'play';
-  if (foundCount() === TOTAL && !save.endingSeen) setTimeout(showEnding, 400);
+  if (!race?.on && foundCount() === TOTAL && !save.endingSeen) setTimeout(showEnding, 400);
 }
 
 // ---------- speech bubble ----------
@@ -316,8 +331,7 @@ function showBubble(r) {
   b.style.transform = `translate(${Math.round(((tmpV.x + 1) / 2) * innerWidth)}px, ${Math.round(((1 - tmpV.y) / 2) * innerHeight)}px) translate(-50%, -100%)`;
   if (b.dataset.id !== r.stop.id) {
     b.dataset.id = r.stop.id;
-    const got = save.photos[r.stop.id];
-    b.innerHTML = `<b>${r.stop.celeb}</b>${got ? 'Back for another one? Love it!' : r.stop.line}`;
+    b.innerHTML = `<b>${r.stop.celeb}</b>${!has(r.stop.id) ? lineFor(r.stop, player) : race?.on ? 'Got it! Run!' : 'Back for another one? Love it!'}`;
   }
   b.classList.add('show');
 }
@@ -340,39 +354,42 @@ function drawMap(cv, big) {
   c.beginPath(); STOPS.forEach((s, i) => { const [x, y] = P(s.col, s.row); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
   STOPS.forEach((s, i) => {
     const [x, y] = P(s.col, s.row);
-    const got = !!save.photos[s.id], seen = save.visited.includes(s.id);
+    const got = has(s.id), seen = seenStop(s.id);
     c.fillStyle = got ? '#6fd08c' : seen ? '#ffd88a' : '#c9c3d6';
     c.beginPath(); c.roundRect(x - cs * 0.4, y - cs * 0.4, cs * 0.8, cs * 0.8, cs * 0.16); c.fill();
     if (i === curCell) { c.strokeStyle = '#ff4f8b'; c.lineWidth = 3; c.stroke(); }
     c.fillStyle = '#2b2140'; c.textAlign = 'center'; c.textBaseline = 'middle';
     if (big) {
       c.font = `800 ${Math.max(10, cs * 0.13)}px 'Baloo 2', sans-serif`;
-      c.fillText(seen || got ? s.city : '???', x, y - cs * 0.12);
+      c.fillText(seen || got ? s.city : '???', x, y - cs * 0.12, cs * 0.74);
       c.font = `600 ${Math.max(9, cs * 0.1)}px 'Baloo 2', sans-serif`;
-      c.fillText(got ? '✓ ' + s.celeb : seen ? 'Find ' + s.celeb : '', x, y + cs * 0.12);
+      c.fillText(got ? '✓ ' + s.celeb : seen ? 'Find ' + s.celeb : '', x, y + cs * 0.12, cs * 0.74);
     } else if (got) {
       c.font = `800 ${cs * 0.4}px sans-serif`; c.fillText('✓', x, y);
     }
   });
-  // player
-  const px = ox + (pos.x / CELL + 0.5) * cs, py = oy + (pos.z / CELL + 0.5) * cs;
-  c.save(); c.translate(px, py); c.rotate(-facing + Math.PI);
-  c.fillStyle = '#ff4f8b'; c.strokeStyle = '#fff'; c.lineWidth = 2;
+  // the other racers, then you on top
+  const arrow = (x, z, h, colour, k) => {
+    c.save(); c.translate(ox + (x / CELL + 0.5) * cs, oy + (z / CELL + 0.5) * cs); c.rotate(-h + Math.PI);
+    c.fillStyle = colour; c.strokeStyle = '#fff'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, -8 * k); c.lineTo(6 * k, 6 * k); c.lineTo(0, 3 * k); c.lineTo(-6 * k, 6 * k); c.closePath(); c.fill(); c.stroke();
+    c.restore();
+  };
   const k = big ? 1.6 : 1;
-  c.beginPath(); c.moveTo(0, -8 * k); c.lineTo(6 * k, 6 * k); c.lineTo(0, 3 * k); c.lineTo(-6 * k, 6 * k); c.closePath(); c.fill(); c.stroke();
-  c.restore();
+  for (const o of race?.rivals() || []) arrow(o.x, o.z, o.h, o.colour, k);
+  arrow(pos.x, pos.z, facing, player.colour, k);
 }
 
 // ---------- modals ----------
 function openModal(id) {
-  if (state === 'snap') return;
+  if (state === 'snap' || $('results').classList.contains('show')) return;
   closeModals(true);
   $(id).classList.add('show');
   state = 'modal';
 }
 function closeModals(silent) {
-  for (const m of document.querySelectorAll('.modal')) m.classList.remove('show');
-  if (!silent && state === 'modal') state = 'play';
+  for (const m of document.querySelectorAll('.modal:not(#results)')) m.classList.remove('show');
+  if (!silent && state === 'modal' && !$('results').classList.contains('show')) state = 'play';
 }
 function openMap() { openModal('mapmodal'); requestAnimationFrame(() => drawMap($('bigmap'), true)); }
 function openAlbum() {
@@ -381,19 +398,19 @@ function openAlbum() {
   for (const s of STOPS) {
     const card = document.createElement('div');
     card.className = 'card';
-    const src = save.photos[s.id];
+    const src = (race?.on ? race.photos : save.photos)[s.id];
     if (src) {
-      const img = new Image(); img.src = src; img.alt = `Anja and ${s.celeb} at ${s.landmark}`;
+      const img = new Image(); img.src = src; img.alt = `${player.name} and ${s.celeb} at ${s.landmark}`;
       card.appendChild(img);
       card.onclick = () => { $('lightimg').src = src; $('lightbox').classList.add('show'); };
     } else {
-      const seen = save.visited.includes(s.id);
+      const seen = seenStop(s.id);
       card.classList.add('empty');
       card.innerHTML = `<span class="q">?</span><span>${seen ? s.city : 'Somewhere…'}</span>`;
     }
     grid.appendChild(card);
   }
-  $('albumtitle').textContent = `Anja's Album · ${foundCount()} / ${TOTAL}`;
+  $('albumtitle').textContent = `${player.name}'s ${race?.on ? 'race' : 'album'} · ${foundCount()} / ${TOTAL}`;
   openModal('albummodal');
 }
 function showEnding() {
@@ -409,13 +426,9 @@ function showEnding() {
 $('btn-map').onclick = openMap;
 function nextOutfit() {
   if (state !== 'play') return;
-  anja.setOutfit(anja.outfit + 1);
-  save.outfit = anja.outfit; persist();
-  $('banner-street').textContent = OUTFITS[anja.outfit];
-  $('banner-city').textContent = 'New outfit!';
-  $('banner').classList.add('show');
-  clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => $('banner').classList.remove('show'), 1600);
+  me.setOutfit(me.outfit + 1);
+  if (!race?.on) { save.outfit = me.outfit; persist(); }
+  toast((player.look ? outfitNames(player.look) : OUTFITS)[me.outfit], 'New outfit!', 1600);
 }
 $('btn-outfit').onclick = nextOutfit;
 $('btn-album').onclick = openAlbum;
@@ -424,16 +437,48 @@ $('lightbox').onclick = () => $('lightbox').classList.remove('show');
 $('snapbtn').onclick = trySnap;
 $('btn-reset').onclick = () => {
   if (!confirm('Start over? This clears every selfie in the album.')) return;
-  save = { photos: {}, visited: [], endingSeen: false, outfit: anja.outfit }; persist(); updateCounter(); openAlbum();
+  save = { photos: {}, visited: [], endingSeen: false, outfit: me.outfit }; persist(); updateCounter(); openAlbum();
 };
 
 // ---------- start ----------
-$('btn-start').onclick = () => {
+function enterCity() {
   $('title').classList.add('hide');
   state = 'play';
-  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  if (COARSE) document.body.classList.add('touch');
   setTimeout(() => $('hint').classList.add('fade'), 14000);
+}
+$('btn-start').onclick = () => {
+  if (race) { race.stop(); race = null; pick(0); }      // Anja's own tour instead
+  enterCity();
 };
+
+// ---------- the online race ----------
+const models = [];
+function pick(i) {
+  player = PLAYERS[i];
+  models.forEach((m, n) => { m.root.visible = n === i; });
+  me = models[i];
+  curCell = -1;
+}
+function startRacing() {
+  for (const p of PLAYERS.slice(1)) { const m = makeSister(p.look); m.root.visible = false; scene.add(m.root); models.push(m); }
+  race = makeRaceMode({
+    models, world, pick, toast,
+    shown: () => PLAYERS.indexOf(player),
+    counter: updateCounter,
+    snapping: () => (snap ? snap.r.index : -1),
+    begin(x, z, stop) {
+      if (snap) endSnap();
+      closeModals(true);
+      pos.set(x, 0, z);
+      const c = world.stops[stop].spot;
+      yaw = Math.atan2(x - c.x, z - c.z); facing = yaw + Math.PI; pitch = 0.3;
+      camPosSmooth.set(0, 0, 0); curCell = -1; speedNow = 0;
+      enterCity();
+    },
+    showResults() { closeModals(true); state = 'modal'; $('results').classList.add('show'); hideBubble(); $('snapbtn').classList.remove('show'); },
+  });
+}
 
 // Resizing clears the canvas, so it only ever happens right before a render.
 let needsResize = false;
@@ -508,10 +553,15 @@ function frame(now) {
   adaptQuality(rawDt);
   if (needsResize) { needsResize = false; resize(); }
   world.update(dt, t);
+  if (race) {
+    race.move(pos.x, pos.z, facing);
+    race.update(dt);
+  }
 
   if (state === 'play' || state === 'title') {
     let f = 0, r = 0;
-    if (state === 'play') {
+    if (state === 'play' && race?.held()) joy.x = joy.y = 0;
+    else if (state === 'play') {
       if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
       if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
       if (keys.has('KeyA') || keys.has('ArrowLeft')) r -= 1;
@@ -523,7 +573,8 @@ function frame(now) {
     const len = Math.hypot(f, r);
     if (len > 1) { f /= len; r /= len; }
     const running = keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.92;
-    const target = len > 0.05 ? (running ? 10 : 6.5) * Math.min(1, len) : 0;
+    // racers always run flat out, so phones and keyboards are equal
+    const target = len > 0.05 ? (race?.on ? 10 : (running ? 10 : 6.5) * Math.min(1, len)) : 0;
     speedNow += (target - speedNow) * (1 - Math.exp(-dt * 10));
     if (len > 0.05) {
       const sy = Math.sin(yaw), cy = Math.cos(yaw);
@@ -543,9 +594,9 @@ function frame(now) {
       }
     }
     if (state === 'title') yaw += dt * 0.12;
-    anja.root.position.copy(pos);
-    anja.root.rotation.y = facing;
-    anja.update(dt, speedNow);
+    me.root.position.copy(pos);
+    me.root.rotation.y = facing;
+    me.update(dt, speedNow);
 
     // which stop are we in?
     const c = world.cellAt(pos.x, pos.z);
@@ -556,22 +607,22 @@ function frame(now) {
       curCell = c;
       world.setFarVisibility(c);
       const s = STOPS[c];
-      if (state === 'play') showBanner(s);
-      if (!save.visited.includes(s.id)) { save.visited.push(s.id); persist(); }
+      if (state === 'play' && !race?.held()) showBanner(s);
+      if (!race?.on && !save.visited.includes(s.id)) { save.visited.push(s.id); persist(); }
     }
 
     // celebrity nearby?
     const n = state === 'play' ? nearCeleb() : null;
-    bubbleOn = !!n && n.d < (bubbleOn ? 10.6 : 10);
+    bubbleOn = !!n && !race?.held() && n.d < (bubbleOn ? 10.6 : 10);
     if (bubbleOn) {
       const cr = n.r.celeb.root;
       const want = Math.atan2(pos.x - cr.position.x, pos.z - cr.position.z);
       let d = want - cr.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
       cr.rotation.y += d * (1 - Math.exp(-dt * 5));
     } else hideBubble();
-    const can = n && n.d < 4.5;
+    const can = n && n.d < SNAP_R && (!race?.on || race.canSnap(n.r.stop.id));
     $('snapbtn').classList.toggle('show', !!can);
-    if (can) $('snaplabel').textContent = save.photos[n.r.stop.id] ? 'Retake selfie' : 'Take selfie!';
+    if (can) $('snaplabel').textContent = has(n.r.stop.id) ? 'Retake selfie' : 'Take selfie!';
 
     // camera follow
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -592,21 +643,27 @@ function frame(now) {
     mapTimer -= dt;
     if (mapTimer <= 0 && state === 'play') { mapTimer = 0.25; drawMap($('minimap'), false); }
   } else if (state === 'snap') {
-    snap.t += dt;
-    anja.update(dt, 0);
+    snap.t = snap.quick ? (performance.now() - snap.at) / 1000 : snap.t + dt;
+    me.update(dt, 0);
     aimSun(snap.r.spot);
     renderer.render(scene, selfieCam);
-    if (!snap.captured && snap.t > 0.45) {
+    if (!snap.captured && snap.t > (snap.quick ? 0.3 : 0.45)) {
       snap.captured = true;
       const url = capture(snap.r);
-      save.photos[snap.r.stop.id] = url; persist(); updateCounter();
+      if (snap.quick) race.photos[snap.r.stop.id] = url;
+      else { save.photos[snap.r.stop.id] = url; persist(); }
+      updateCounter();
+      clearTimeout(polaroidTimer);
       $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
       $('polaroid-img').src = url;
-      setTimeout(() => $('polaroid').classList.add('show'), 250);
+      setTimeout(() => { if (snap) $('polaroid').classList.add('show'); }, snap.quick ? 60 : 250);
     }
-    if (snap.t > 3.4) endSnap();
+    if (snap.t > (snap.quick ? 1.25 : 3.4)) endSnap();
   } else {
     renderer.render(scene, camera);
+    // the map keeps up with everyone while it's open
+    mapTimer -= dt;
+    if (race?.on && mapTimer <= 0 && $('mapmodal').classList.contains('show')) { mapTimer = 0.25; drawMap($('bigmap'), true); }
   }
 }
 
@@ -617,6 +674,8 @@ window.__snaps = {
   get state() { return state; },
   get cell() { return curCell; },
   get quality() { return { ratio: renderer.getPixelRatio(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
+  get race() { return race; },
+  get pos() { return pos; },
   walkable: (x, z) => world.isWalkable(x, z),
 };
 
@@ -628,12 +687,14 @@ async function boot() {
     ]);
   } catch { /* fonts are optional */ }
   world = buildWorld(scene);
-  anja = makeAnja();
-  anja.setOutfit(save.outfit);
-  scene.add(anja.root);
+  me = makeAnja();
+  me.setOutfit(save.outfit);
+  scene.add(me.root);
+  models.push(me);
+  if (RACING) startRacing();
   resize();
   updateCounter();
-  $('btn-start').textContent = foundCount() ? 'Keep exploring' : 'Start the tour';
+  $('btn-start').textContent = race ? "Anja's solo tour" : foundCount() ? 'Keep exploring' : 'Start the tour';
   $('btn-start').disabled = false;
   requestAnimationFrame((now) => { lastNow = now; frame(now); });
 }

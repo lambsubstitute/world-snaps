@@ -1,0 +1,1 @@
+{ "name": "world-snaps", "private": true, "type": "module", "scripts": { "test": "node --test tests/*.test.js", "stamp": "node tools/stamp.mjs", "bots": "node tools/fake_racers.mjs" } }

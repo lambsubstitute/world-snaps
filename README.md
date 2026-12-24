@@ -12,6 +12,22 @@ Then open http://localhost:8811. The page has no build step. Three.js 0.160 load
 
 Controls: WASD or the arrow keys to walk, Shift to run, drag to look, Q/E to turn the camera, mouse wheel to zoom, Space for a selfie, M for the map, B for the album, O (or the Outfit button) to change outfit. On a phone, the left thumb is a joystick, dragging on the right side turns the camera, and a camera button appears near each celebrity.
 
+## The online race
+
+With the private link (`#k=<code>`), the title screen becomes a lobby for Anja, Nina and Laura. When everyone there is ready, they race to take all 14 selfies.
+
+- **Fair starts:** the city is one long street, so a start in the middle means running to one end and doubling back. Each race picks one of three pairs of mirror-image stops (London/Rio, New York/Los Angeles, Rome/Amsterdam) whose best routes are within about 16 m of each other. With three racing, two share a stop. See `js/race.js`.
+- Everyone runs at full speed and selfies take 1.25 seconds. A selfie counts when you press the button.
+- First to 14 wins. The others get two more minutes, then the results show. Racing alone is a time trial: it sets a best time but isn't a win, and it stops if somebody else turns up and taps ready.
+- Losing signal or reloading keeps your place and selfies.
+- Race selfies are not saved in Anja's album. Without the link, the game is her solo tour, as before.
+
+Which sister gets which look is `look` in `js/players.js`. See every player side by side at `/tools/looks.html`.
+
+## Tests
+
+`npm test`. Run `npm run stamp` before every commit that goes live: it stamps a version on every module URL so phones don't run old cached code, and shows the version on the title screen.
+
 ## Files
 
 | File | What's in it |
@@ -24,6 +40,12 @@ Controls: WASD or the arrow keys to walk, Shift to run, drag to look, Q/E to tur
 | `js/landmark-row0.js`, `-row1.js`, `-row2.js` | The landmarks and their surroundings, by map row |
 | `js/landmark-build.js` | Merges landmark shapes into a few meshes |
 | `js/anja.js` | Anja's model, three outfits and selfie poses, based on family photos (the photos are not in this repo) |
+| `js/players.js` | Who can race, their colours and looks, and celebrity lines written for them |
+| `js/sisters.js` | Nina and Laura's models, two outfits each, based on family photos (not in this repo) |
+| `js/race.js` | The race course, fair starts and the clock |
+| `js/racemode.js` | Lobby, rivals, scores, countdown and results |
+| `js/racenet.js`, `js/race-link.js`, `js/proto.js` | The connection to the race server, and the private link |
+| `server/` | The race server (Cloudflare Worker). Has its own README |
 | `js/figure.js` | The shared figure builder for celebrities: body, face, hair, clothes, poses |
 | `js/celebs.js` | The 14 celebrities, one builder per stop `id` |
 | `js/kit.js` | Toon materials, primitive helpers, canvas textures, water |

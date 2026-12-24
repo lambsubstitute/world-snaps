@@ -1,0 +1,23 @@
+{
+	"name": "world-snaps-race",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "cf dev --port 8835",
+		"lan": "cf dev -- --port 8835 --host 0.0.0.0",
+		"build": "cf build",
+		"deploy": "cf deploy",
+		"check": "cf workers types && vp check --no-fmt",
+		"typecheck": "cf workers types && vp check --no-fmt --no-lint"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "^2.0.0",
+		"cf": "^1.2.0",
+		"typescript": "^7.0.2",
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+		"vite-plus": "1.10.0"
+	},
+	"overrides": {
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
+	}
+}
