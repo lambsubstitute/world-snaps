@@ -6,46 +6,57 @@ import { makeFigure, lock, ball, cylinder, lathe, V, PI, dark, pale } from './fi
 import { canvasTex, texMat, glow } from './kit.js';
 
 export const LOOKS = {
-  // long, straight auburn hair with a centre parting, blue-grey eyes, rosy cheeks;
-  // a big cream jumper with two black stripes, black leggings, sunglasses on top
+  // long, straight auburn hair with a centre parting, blue-grey eyes, fair skin and rosy
+  // cheeks, black glasses; a big cream jumper with two black stripes, black leggings
   jumper: {
-    skin: '#f8d9ca', hair: '#a5673f', roots: '#935833', iris: '#7f9aa6', brow: '#a8714c', lips: '#d2717a', blush: 0.42,
+    skin: '#fadccd', hair: '#a4603a', roots: '#92502f', iris: '#7f9fb0', brow: '#a9704b', browW: 0.013, lips: '#d96c6c', blush: 0.4,
     mouth: 'smile', wave: 0, len: -0.98, size: 0.96,
     outfits: [['Cosy jumper', cosyJumper], ['Shades on', (f, L) => cosyJumper(f, L, true)]],
   },
-  // long, loosely waved light brown hair going gold at the ends, a big smile;
-  // a white T-shirt with an almond blossom print, jeans and a watch
+  // long, loosely waved brown hair going gold at the ends, strong straight brows, a big
+  // smile; a white T-shirt with an almond blossom print, jeans and a watch
   blossom: {
-    skin: '#f7d3bd', hair: '#b07f4a', roots: '#94683d', tips: '#d9a862', iris: '#7890a0', brow: '#7d5636', lips: '#cf6470', blush: 0.32,
+    skin: '#f7d3bd', hair: '#a06e42', roots: '#7f5635', tips: '#dca054', iris: '#7890a0', brow: '#6a4630', browW: 0.019, browArch: 0.012, lips: '#cf6470', blush: 0.32,
     mouth: 'grin', wave: 0.035, len: -0.94, size: 0.98,
-    outfits: [['Blossom T-shirt', blossomTee], ['Cap and gown', capAndGown]],
+    outfits: [['Blossom T-shirt', blossomTee], ['Day out', dayOut]],
   },
 };
 
 // ---------- hair: centre parting, falling past the shoulders ----------
-function hair(f, L, { under = false } = {}) {
+function hair(f, L) {
   const h = L.hair, hl = pale(h, 0.13), hd = dark(h, 0.14), end = L.tips || hl;
   f.scalp(L.roots, { hairline: 1.13, tilt: -0.42, back: 2.05 });
-  // from the parting, down over the temples; flatter under a hat
+  // from the parting, down over the temples
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
-    const R = under ? 0.408 : 0.43;
+    const R = 0.43;
     f.strand([[2 * s, 82 - i * 3, 0.4], [30 * s, 63 - i * 5, R], [60 * s, 32 - i * 6, R + 0.012], [78 * s + 3 * i * s, -6, 0.44]],
       [0.026, 0.056, 0.062, 0.058], [L.roots, h, hl, h, hd][i], 18);
   }
+  // over the ears, so no skin shows between the parting and the long locks
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+    f.strand([[(24 + i * 14) * s, 80 - i * 2, 0.4], [(56 + i * 13) * s, 54, 0.415], [(76 + i * 12) * s, 26, 0.415], [(84 + i * 11) * s, 0, 0.42]], [0.03, 0.07, 0.078, 0.07], [h, hd, h, hl][i], 16);
+  }
   const wob = (j, k) => L.wave * Math.sin(j * 1.9 + k * 1.7);
+  // gold growing in towards the ends: a streak that starts thin, then wraps the lock
+  const ends = (pts, radii) => {
+    if (!L.tips) return;
+    f.H(lock(pts, [0.008, ...radii.map((q) => q + 0.007)], 16, 8), L.tips);
+  };
   // in front of the shoulders
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
     const z = 0.2 - i * 0.07, x = (0.352 + i * 0.018) * s, low = L.len + 0.06 * (i % 2);
     const ys = [0.12, -0.12, -0.36, -0.6, -0.8, low];
-    f.H(lock(ys.map((y, j) => V(x * (0.94 + 0.025 * j) + wob(j, i) * (j ? 1 : 0), y, z + (j > 1 ? 0.03 : 0) + wob(j + 1, i) * 0.5)),
-      [0.046, 0.058, 0.062, 0.06, 0.048, 0.012], 22, 8), [hl, h, end, h, hd][i]);
+    const pts = ys.map((y, j) => V(x * (0.94 + 0.025 * j) + wob(j, i) * (j ? 1 : 0), y, z + (j > 1 ? 0.03 : 0) + wob(j + 1, i) * 0.5));
+    f.H(lock(pts, [0.046, 0.058, 0.062, 0.06, 0.048, 0.012], 22, 8), [hl, h, end, h, hd][i]);
+    if (i !== 2 && i !== 4) ends(pts.slice(i % 2 ? 2 : 3), i % 2 ? [0.06, 0.048, 0.012] : [0.048, 0.012]);
   }
   // down the back
   for (let i = 0; i < 11; i++) {
     const a = PI * (0.56 + 0.88 * i / 10), sn = Math.sin(a), c = Math.cos(a), low = L.len - 0.08 * Math.sin(i / 10 * PI);
     const ys = [0.1, -0.14, -0.4, -0.66, low];
-    f.H(lock(ys.map((y, j) => { const r = [0.36, 0.42, 0.405, 0.39, 0.37][j] + wob(j, i); return V(sn * r, y, c * r); }),
-      [0.08, 0.105, 0.1, 0.08, 0.02], 18, 8), [h, hl, h, hd, end][i % 5]);
+    const pts = ys.map((y, j) => { const r = [0.36, 0.42, 0.405, 0.39, 0.37][j] + wob(j, i); return V(sn * r, y, c * r); });
+    f.H(lock(pts, [0.08, 0.105, 0.1, 0.08, 0.02], 18, 8), [h, hl, h, hd, end][i % 5]);
+    if (i % 5 !== 4 && i % 3) ends(pts.slice(2), [0.08, 0.02]);
   }
 }
 
@@ -78,11 +89,37 @@ function sunglasses(f, worn) {
 }
 
 const face = (f, L) => f.face({
-  iris: L.iris, brow: L.brow, browW: 0.0145, lash: '#4a3429', lips: L.lips, blush: L.blush, mouth: L.mouth,
+  iris: L.iris, brow: L.brow, browW: L.browW, browArch: L.browArch, lash: '#4a3429', lips: L.lips, blush: L.blush, mouth: L.mouth,
   mouthW: L.mouth === 'grin' ? 0.12 : 0.1, lid: 0.9, nose: { w: 0.92 },
 });
 
+// Black glasses: rounded lenses, a little winged at the outer corners.
+function specs(f) {
+  const c = '#1d1b20';
+  f.glasses(c, { r: 0.1, t: 0.0125, square: 0.84 });
+  for (const s of [-1, 1]) f.F(lock([V(0.09 * s, 0.108, 0.425), V(0.18 * s, 0.108, 0.405), V(0.252 * s, 0.092, 0.362)], [0.011, 0.018, 0.013], 10, 7), c);
+}
+
 // ---------- outfits ----------
+function dayOut(f, L) {
+  const tee = '#e9e8f4', denim = '#7fa3cc', blue = '#a9c4e0', fold = '#93b1d2';
+  f.trousers(denim, { cuff: 0.08, knee: 0.092, top: 0.122 });
+  f.shoes('#2b2a30', 'trainer');
+  f.torso(tee, 0.014, 0.62);
+  f.part(f.body, lathe([[0.282, 0.6], [0.272, 0.7], [0.262, 0.8]], 40), tee, 0, 0, 0, null, [1, 1, f.deep]).userData.double = true;
+  f.part(f.body, lathe([[0.165, 1.205], [0.13, 1.25], [0.12, 1.245]], 30), dark(tee, 0.07), 0, 0, 0, null, [1, 1, f.deep]);
+  f.sleeves(tee, { short: true, loose: 1.15, shoulder: 1.08 });
+  // a pale blue hoodie tied round the waist, sleeves knotted in front
+  f.part(f.body, lathe([[0.29, 0.66], [0.312, 0.7], [0.306, 0.755], [0.28, 0.79]], 40), blue, 0, 0, 0, null, [1, 1, f.deep]);
+  const back = f.part(f.body, new THREE.CylinderGeometry(0.29, 0.345, 0.42, 30, 1, true, PI * 0.42, PI * 1.16), blue, 0, 0.52, -0.01);
+  back.userData.double = true;
+  f.part(f.body, ball(0.062, 14, 10), fold, 0.03, 0.715, 0.275, null, [1.1, 0.95, 0.8]);
+  f.part(f.body, lock([V(0.0, 0.71, 0.28), V(-0.05, 0.6, 0.315), V(-0.065, 0.44, 0.3)], [0.045, 0.055, 0.05], 14, 9), blue);
+  f.part(f.body, lock([V(0.05, 0.71, 0.28), V(0.13, 0.6, 0.29), V(0.17, 0.42, 0.255)], [0.045, 0.055, 0.05], 14, 9), blue);
+  face(f, L);
+  hair(f, L);
+}
+
 function cosyJumper(f, L, worn = false) {
   const knit = '#efe6d3', rib = '#ddd2ba', black = '#26242a';
   f.trousers(black, { cuff: 0.076, knee: 0.086, top: 0.115, crease: false });
@@ -97,7 +134,7 @@ function cosyJumper(f, L, worn = false) {
   for (const a of f.fore) for (const y of [-0.13, -0.19]) f.part(a, cylinder(0.086, 0.084, 0.03, 20), black, 0, y, 0);
   face(f, L);
   hair(f, L);
-  sunglasses(f, worn);
+  if (worn) sunglasses(f, true); else specs(f);
 }
 
 // White blossom on a bare branch against blue, after Van Gogh's "Almond Blossom" (1890).
@@ -135,31 +172,6 @@ function blossomTee(f, L) {
   hair(f, L);
 }
 
-function capAndGown(f, L) {
-  const black = '#26252d', lace = '#fbf8f3', hood = '#e6e3f3';
-  f.bareLegs();
-  f.shoes('#26252d', 'heel');
-  // the white dress
-  f.torso(lace, 0.008);
-  f.part(f.body, lathe([[0.31, 0.3], [0.275, 0.5], [0.262, 0.68]], 40), lace, 0, 0, 0, null, [1, 1, f.deep]).userData.double = true;
-  for (let i = 0; i < 7; i++) f.cord([[-0.1, 0.72 + i * 0.05], [0, 0.705 + i * 0.05], [0.1, 0.72 + i * 0.05]], 0.004, '#e6e0d6', 0.012);
-  // the open gown
-  const gap = 0.36, panel = (a, b, y0, y1) => f.part(f.body, new THREE.CylinderGeometry(a, b, y1 - y0, 40, 1, true, gap, PI * 2 - gap * 2), black, 0, (y0 + y1) / 2, 0, null, [1, 1, 0.98]).userData.double = true;
-  panel(0.29, 0.4, 0.2, 0.95); panel(0.285, 0.29, 0.95, 1.1); panel(0.15, 0.285, 1.1, 1.24);
-  f.sleeves(black, { loose: 1.3, shoulder: 1.2 });
-  for (const a of f.fore) f.part(a, lathe([[0.15, -0.2], [0.115, -0.08], [0.09, 0.02]], 22), black).userData.double = true;
-  // the hood: a pale band meeting in a V on the chest
-  for (const s of [-1, 1]) f.part(f.body, lock([V(0, 0.99, f.front(0, 0.99) + 0.045), V(0.075 * s, 1.09, f.front(0.075, 1.09) + 0.04), V(0.14 * s, 1.21, 0.12), V(0.13 * s, 1.27, -0.05), V(0, 1.27, -0.16)], [0.03, 0.045, 0.045, 0.045, 0.05], 22, 9), hood);
-  face(f, L);
-  hair(f, { ...L, hair: '#cf9a54', roots: '#b27f45', tips: '#e2b56c' }, { under: true });
-  // the mortarboard
-  f.H(lathe([[0.425, 0.17], [0.435, 0.24], [0.4, 0.36], [0.3, 0.44], [0.001, 0.46]], 32), black, 0, 0, -0.03, [-0.12, 0, 0]);
-  f.H(new THREE.BoxGeometry(0.78, 0.03, 0.78), black, 0, 0.475, -0.06, [-0.1, PI / 4, 0, 'YXZ']);
-  f.H(ball(0.03, 10, 8), black, 0, 0.5, -0.06);
-  f.H(lock([V(0, 0.5, -0.06), V(0.28, 0.5, 0.0), V(0.5, 0.47, 0.04), V(0.52, 0.3, 0.04)], [0.009, 0.009, 0.009, 0.009], 18, 6), dark(black, 0.2));
-  f.H(lock([V(0.52, 0.31, 0.04), V(0.525, 0.16, 0.04)], [0.018, 0.034], 8, 9), dark(black, 0.2));
-}
-
 // ---------- the player ----------
 export const outfitNames = (look) => LOOKS[look].outfits.map((o) => o[0]);
 
@@ -172,7 +184,7 @@ export function makeSister(look) {
     L.outfits[n][1](f, L);
     const phone = new THREE.Group(); phone.userData.pivot = true;
     phone.position.set(0, -0.09, 0.05); f.hands[1].add(phone);
-    f.part(phone, new THREE.BoxGeometry(0.1, 0.19, 0.022), look === 'jumper' ? '#2f9e8f' : '#3f74d1');
+    f.part(phone, new THREE.BoxGeometry(0.1, 0.19, 0.022), look === 'jumper' ? '#3f74d1' : '#2f9e8f');
     f.part(phone, new THREE.BoxGeometry(0.082, 0.16, 0.006), glow('#9fe3ff'), 0, 0, 0.016);
     const fig = f.finish(L.size);
     root.add(fig.root);
@@ -197,8 +209,7 @@ export function makeSister(look) {
     const sw = Math.min(speed / 6, 1), selfie = st.pose === 'selfie';
     if (sw > 0.02) st.phase += dt * (4 + speed * 1.2);
     const s = Math.sin(st.phase) * 0.75 * sw;
-    const stride = L.outfits[outfit][1] === capAndGown ? 0.6 : 1;
-    f.legs[0].rotation.x = s * stride; f.legs[1].rotation.x = -s * stride;
+    f.legs[0].rotation.x = s; f.legs[1].rotation.x = -s;
     f.body.position.y = Math.abs(Math.cos(st.phase)) * 0.07 * sw + Math.sin(st.t * 2.2) * 0.01;
     let to = [-s * 0.8, -0.16, -0.28 - sw * 0.5, 0.05, s * 0.8, 0.16, -0.28 - sw * 0.5, -0.05], tilt = 0;
     if (selfie) {

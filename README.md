@@ -41,7 +41,7 @@ Which sister gets which look is `look` in `js/players.js`. See every player side
 | `js/landmark-build.js` | Merges landmark shapes into a few meshes |
 | `js/anja.js` | Anja's model, three outfits and selfie poses, based on family photos (the photos are not in this repo) |
 | `js/players.js` | Who can race, their colours and looks, and celebrity lines written for them |
-| `js/sisters.js` | Nina and Laura's models, two outfits each, based on family photos (not in this repo) |
+| `js/sisters.js` | Nina and Laura's models and outfits, based on family photos (not in this repo) |
 | `js/race.js` | The race course, fair starts and the clock |
 | `js/racemode.js` | Lobby, rivals, scores, countdown and results |
 | `js/racenet.js`, `js/race-link.js`, `js/proto.js` | The connection to the race server, and the private link |

@@ -42,7 +42,7 @@ export const STOPS = [
     celeb: 'Frank Sinatra', col: 4, row: 0, style: 'skyscraper', ground: 'asphalt', road: true,
     inset: { e: 22 }, bands: { e: 'rail' },
     spot: [15, 2], look: [90, 30, -10],
-    line: "Hey Anja, start spreading the news — you got a selfie with me!",
+    line: "Back in Times Square, Anja? Start spreading the news — selfie with me!",
   },
   {
     id: 'rome', street: 'Via dei Fori Imperiali', city: 'Rome', landmark: 'Colosseum',

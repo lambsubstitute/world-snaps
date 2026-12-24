@@ -10,9 +10,11 @@ const q = new URLSearchParams(location.search), zoom = q.has('zoom'), r = new TH
 r.setPixelRatio(2); r.setSize(innerWidth, innerHeight);
 const s = new THREE.Scene(); s.background = new THREE.Color('#bfe6ff');
 s.add(new THREE.HemisphereLight('#e8f6ff', '#d9c9a2', 1.7)); const d = new THREE.DirectionalLight('#fff1d6', 2.4); d.position.set(3, 6, 5); s.add(d);
-const people = [[makeAnja(), 0], [makeSister('jumper'), 0], [makeSister('jumper'), 1], [makeSister('blossom'), 0], [makeSister('blossom'), 1]];
-people.forEach(([p, outfit], i) => { p.setOutfit(outfit); p.root.position.x = (i - 2) * 1.35; p.root.rotation.y = (+q.get('turn') || 0) * Math.PI / 180; if (q.get('pose')) p.setPose(q.get('pose'), i % 3); s.add(p.root); for (let k = 0; k < 60; k++) p.update(1 / 30, +q.get('speed') || 0); });
-const c = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100); const w = zoom ? 6.2 : 7.4;
+// ?who=0-0,1-1: just these (0 Anja, 1 Laura, 2 Nina, then the outfit number)
+const make = [makeAnja, () => makeSister('jumper'), () => makeSister('blossom')];
+const people = (q.get('who') || '0-0,0-3,1-0,1-1,2-0,2-1').split(',').map((k) => { const [w, o] = k.split('-').map(Number); return [make[w](), o]; });
+people.forEach(([p, outfit], i) => { p.setOutfit(outfit); p.root.position.x = (i - (people.length - 1) / 2) * 1.35; p.root.rotation.y = (+q.get('turn') || 0) * Math.PI / 180; if (q.get('pose')) p.setPose(q.get('pose'), i % 3); s.add(p.root); for (let k = 0; k < 60; k++) p.update(1 / 30, +q.get('speed') || 0); });
+const c = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100); const w = people.length * 1.35 + (zoom ? -0.4 : 0.5);
 c.position.set(0, zoom ? 1.6 : 1.3, w / 2 / Math.tan(15 * Math.PI / 180) / c.aspect); c.lookAt(0, zoom ? 1.55 : 1.05, 0);
 r.render(s, c); window.ready = true;
 </script>

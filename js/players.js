@@ -3,8 +3,8 @@
 // `look` picks the model in sisters.js: swap the two values to swap the sisters over.
 export const PLAYERS = [
   { id: 'anja', name: 'Anja', colour: '#ff4f8b' },
-  { id: 'nina', name: 'Nina', colour: '#2f9e8f', look: 'jumper' },
-  { id: 'laura', name: 'Laura', colour: '#3f74d1', look: 'blossom' },
+  { id: 'nina', name: 'Nina', colour: '#2f9e8f', look: 'blossom' },
+  { id: 'laura', name: 'Laura', colour: '#3f74d1', look: 'jumper' },
 ];
 
 // What a celebrity says to this player. The lines in stops.js are written to Anja.

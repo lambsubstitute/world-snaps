@@ -15,7 +15,7 @@ const C = {
   cream: '#e9dfcb', white: '#ffffff', denim: '#41618f', shades: '#6b3a22',
 };
 
-export const OUTFITS = ['City break', 'Sunny day', 'Dressed up'];
+export const OUTFITS = ['City break', 'Sunny day', 'Dressed up', 'Times Square'];
 
 function quiltTex() {
   return canvasTex(128, 128, (c, w, h) => {
@@ -42,6 +42,12 @@ function dressTex(rx, ry) {
   }, rx, ry);
 }
 
+// Navy and white shirt stripes, running down.
+const stripeTex = (rx) => canvasTex(64, 64, (c, w, h) => {
+  c.fillStyle = '#fbfaf7'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#3f5688'; for (let x = 4; x < w; x += 16) c.fillRect(x, 0, 6.5, h);
+}, rx, 1);
+
 export function makeAnja() {
   const root = new THREE.Group(), body = new THREE.Group();
   root.add(body);
@@ -54,7 +60,7 @@ export function makeAnja() {
   };
   const flat = (m) => { m.castShadow = false; m.receiveShadow = false; return m; };
   // wear[n] collects the parts that show only with outfit n
-  const wear = [[], [], []];
+  const wear = [[], [], [], []];
   const on = (n, m) => { wear[n].push(m); return m; };
   const cylinder = (a, b, h, s = 18) => new THREE.CylinderGeometry(a, b, h, s);
   const ball = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h);
@@ -67,7 +73,7 @@ export function makeAnja() {
   for (const sx of [-1, 1]) {
     const hip = new THREE.Group();
     hip.position.set(0.12 * sx, 0.62, 0); body.add(hip);
-    for (const n of [0, 1]) on(n, part(cylinder(0.125, 0.095, 0.54), n ? C.white : C.denim, 0, -0.27, 0, hip));
+    for (const n of [0, 1, 3]) on(n, part(cylinder(0.125, 0.095, 0.54), n === 1 ? C.white : C.denim, 0, -0.27, 0, hip));
     on(2, part(cylinder(0.1, 0.07, 0.54), C.skin, 0, -0.27, 0, hip));
     const shoe = part(new THREE.SphereGeometry(0.115, 14, 10, 0, PI * 2, 0, PI / 2), '#f7f1e6', 0, -0.6, 0.04, hip);
     shoe.scale.set(0.95, 0.95, 1.5);
@@ -113,6 +119,18 @@ export function makeAnja() {
   const chain = on(2, part(new THREE.TorusGeometry(0.135, 0.012, 8, 28), C.gold, 0, 1.23, 0.035));
   chain.rotation.x = PI / 2 + 0.3;
 
+  // Times Square: a striped shirt, open at the neck, and two fine gold necklaces
+  const stripe = texMat(stripeTex(9)), sleeveStripe = texMat(stripeTex(4)), white = '#fbfaf7';
+  on(3, part(new THREE.LatheGeometry([[0.3, 0.52], [0.29, 0.63], [0.272, 0.8], [0.262, 0.92], [0.275, 1.06], [0.235, 1.17], [0.12, 1.245]].map(([r, y]) => new THREE.Vector2(r, y)), 32), stripe, 0, 0, 0)).material = texMat(stripe.map, { side: THREE.DoubleSide });
+  const vee = new THREE.Shape(); vee.moveTo(-0.085, 0); vee.lineTo(0.085, 0); vee.lineTo(0, -0.2);
+  const neck = on(3, flat(part(new THREE.ShapeGeometry(vee), C.skin, 0, 1.225, 0.168))); neck.rotation.x = -0.5;
+  for (const sx of [-1, 1]) {
+    on(3, part(lock([V(0.005 * sx, 1.03, 0.284), V(0.07 * sx, 1.15, 0.235), V(0.115 * sx, 1.25, 0.12), V(0.1 * sx, 1.3, -0.04), V(0, 1.31, -0.13)], [0.014, 0.034, 0.042, 0.042, 0.042]), white, 0, 0, 0));
+  }
+  on(3, part(lock([V(0, 1.03, 0.286), V(0, 0.8, 0.285), V(0, 0.55, 0.3)], [0.012, 0.012, 0.012]), white, 0, 0, 0));
+  for (let i = 0; i < 4; i++) on(3, part(ball(0.013, 8, 6), '#e8e4da', 0, 0.96 - i * 0.12, 0.296));
+  for (const d of [0.075, 0.125]) on(3, part(lock([V(-0.09, 1.235, 0.14), V(-0.05, 1.225 - d * 0.7, 0.232), V(0, 1.225 - d, 0.25), V(0.05, 1.225 - d * 0.7, 0.232), V(0.09, 1.235, 0.14)], [0.006, 0.006, 0.006, 0.006, 0.006]), C.gold, 0, 0, 0));
+
   // ---------- arms: arms[0] is on Anja's right (x < 0) ----------
   const arms = [];
   for (const sx of [-1, 1]) {
@@ -128,6 +146,9 @@ export function makeAnja() {
     on(1, part(ball(0.098), C.white, 0, 0, 0, sh));
     on(2, part(cylinder(0.1, 0.085, 0.36), sleevePattern, 0, -0.17, 0, sh));
     on(2, part(ball(0.1), sleevePattern, 0, 0, 0, sh));
+    on(3, part(cylinder(0.102, 0.088, 0.36), sleeveStripe, 0, -0.17, 0, sh));
+    on(3, part(ball(0.103), sleeveStripe, 0, 0, 0, sh));
+    on(3, part(cylinder(0.096, 0.096, 0.055), white, 0, -0.355, 0, sh));
     arms.push(sh);
   }
   const phone = new THREE.Group();
@@ -212,9 +233,9 @@ export function makeAnja() {
   // ---------- outfits ----------
   let outfit = 0;
   function setOutfit(n) {
-    outfit = ((Math.floor(n) || 0) % 3 + 3) % 3;
+    outfit = ((Math.floor(n) || 0) % wear.length + wear.length) % wear.length;
     wear.forEach((list, i) => list.forEach((m) => { m.visible = i === outfit; }));
-    shades.visible = outfit !== 2;
+    shades.visible = outfit < 2;
     if (outfit === 1) { shades.position.set(0, 0.03, 0.43); shades.rotation.x = 0; }
     else { shades.position.set(0, 0.425, 0.32); shades.rotation.x = -0.75; }
     for (const e of eyes) e.visible = outfit !== 1;
