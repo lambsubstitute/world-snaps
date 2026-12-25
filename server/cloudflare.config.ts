@@ -11,7 +11,7 @@ export default defineConfig({
 			// The code in the private link. Set outside this repo: see README.md.
 			RACE_CODE: bindings.secret(),
 			// Change this and deploy to start again with no wins and no best times.
-			RACE_NAME: bindings.text("family-1"),
+			RACE_NAME: bindings.text("family-2"),
 		},
 		exports: {
 			Race: exports.durableObject({ storage: "sqlite" }),
